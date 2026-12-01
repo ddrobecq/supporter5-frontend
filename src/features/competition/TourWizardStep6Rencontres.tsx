@@ -21,9 +21,11 @@ import {
   Typography,
 } from '@mui/material';
 import { useGridApiRef, type GridColDef, type GridRenderEditCellParams, type GridRowId } from '@mui/x-data-grid';
-import { type Dispatch, type KeyboardEvent, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClubCell } from '../../components/ClubCell';
 import { DateGridEditor } from '../../components/DateGridEditor';
+import { EntitySearchBar } from '../../components/EntitySearchBar';
+import { foldForSearch } from '../../lib/text';
 import { formatDateShort, INVALID_DATE_MESSAGE, todayIso, toIsoDate } from '../../components/dateUtils';
 import { HeureGridEditorCell } from '../../components/HeureGridEditorCell';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
@@ -162,6 +164,7 @@ export function TourWizardStep6Rencontres({
   const [pendingAutoSelectIndex, setPendingAutoSelectIndex] = useState<number | null>(null);
   const [participantsFocusRequest, setParticipantsFocusRequest] = useState(0);
   const participantsGridRef = useRef<HTMLDivElement | null>(null);
+  const [participantFilter, setParticipantFilter] = useState('');
 
   const typeId = tourType === 'eliminatoire' ? 2 : 1;
   const normalizedNbGroupe = Math.max(1, Number(nbGroupe) || 1);
@@ -329,6 +332,20 @@ export function TourWizardStep6Rencontres({
     ));
   }, [participants, lockedParticipantKeys, pending, hasMultipleGroups, selectedGroup]);
 
+  const getParticipantLabel = useCallback(
+    (row: TourParticipantRow) => resolveProgrammedParticipantName({ participant: row, mode: 'stable' }),
+    [resolveProgrammedParticipantName],
+  );
+
+  const visibleClubRows = useMemo(() => {
+    const needle = foldForSearch(participantFilter.trim());
+    if (!needle) {
+      return availableClubRows;
+    }
+
+    return availableClubRows.filter((row) => foldForSearch(getParticipantLabel(row)).includes(needle));
+  }, [availableClubRows, getParticipantLabel, participantFilter]);
+
   const selectedGroupChanged = useDepsChanged([selectedGroup]);
   if (selectedGroupChanged) {
     setSelectedParticipantId('');
@@ -341,16 +358,29 @@ export function TourWizardStep6Rencontres({
     setParticipantSelection([]);
   }
 
+  // While filtering, keep the highlighted participant if still visible, otherwise highlight the first visible one.
+  if (
+    participantFilter.trim()
+    && pendingAutoSelectIndex === null
+    && !visibleClubRows.some((row) => String(row.PACLEUNIK) === selectedParticipantId)
+  ) {
+    const firstVisibleId = visibleClubRows.length > 0 ? String(visibleClubRows[0].PACLEUNIK) : '';
+    if (firstVisibleId !== selectedParticipantId) {
+      setSelectedParticipantId(firstVisibleId);
+      setParticipantSelection(firstVisibleId ? [firstVisibleId] : []);
+    }
+  }
+
   // After a Space commit, select the participant now at the same index; focus is moved in the effect below.
   if (pendingAutoSelectIndex !== null) {
     setPendingAutoSelectIndex(null);
-    if (availableClubRows.length === 0) {
+    if (visibleClubRows.length === 0) {
       setSelectedParticipantId('');
       setParticipantSelection([]);
     } else {
-      const maxIndex = availableClubRows.length - 1;
+      const maxIndex = visibleClubRows.length - 1;
       const nextIndex = Math.min(Math.max(0, pendingAutoSelectIndex), maxIndex);
-      const nextRow = availableClubRows[nextIndex];
+      const nextRow = visibleClubRows[nextIndex];
       const nextId = String(nextRow.PACLEUNIK);
 
       setSelectedParticipantId(nextId);
@@ -782,13 +812,59 @@ export function TourWizardStep6Rencontres({
     }
 
     if (selectedParticipantId) {
-      const currentIndex = availableClubRows.findIndex((row) => String(row.PACLEUNIK) === selectedParticipantId);
+      const currentIndex = visibleClubRows.findIndex((row) => String(row.PACLEUNIK) === selectedParticipantId);
       if (currentIndex >= 0) {
         setPendingAutoSelectIndex(currentIndex);
       }
     }
 
     commitSelectedClub();
+  };
+
+  const highlightParticipant = (participantId: string) => {
+    setSelectedParticipantId(participantId);
+    setParticipantSelection(participantId ? [participantId] : []);
+    // Best effort: the grid is virtualized and paginated, so only a rendered row can be scrolled to.
+    window.requestAnimationFrame(() => {
+      participantsGridRef.current
+        ?.querySelector(`.MuiDataGrid-row[data-id="${CSS.escape(participantId)}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  // Space keeps typing a space here (club names contain spaces); Enter validates the highlighted participant.
+  const onParticipantFilterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (visibleClubRows.length === 0) {
+        return;
+      }
+
+      const currentIndex = visibleClubRows.findIndex((row) => String(row.PACLEUNIK) === selectedParticipantId);
+      const nextIndex = currentIndex < 0
+        ? 0
+        : Math.min(Math.max(0, currentIndex + (event.key === 'ArrowDown' ? 1 : -1)), visibleClubRows.length - 1);
+      highlightParticipant(String(visibleClubRows[nextIndex].PACLEUNIK));
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (loading || (hasMultipleGroups && !selectedGroup) || !selectedParticipantId) {
+        return;
+      }
+
+      commitSelectedClub();
+      setParticipantFilter('');
+      return;
+    }
+
+    if (event.key === 'Escape' && participantFilter) {
+      event.preventDefault();
+      event.stopPropagation();
+      setParticipantFilter('');
+    }
   };
 
   return (
@@ -911,13 +987,20 @@ export function TourWizardStep6Rencontres({
           <Typography variant="body2" sx={{ mb: 0.75, fontWeight: 600 }}>
             Participants
           </Typography>
+          <EntitySearchBar
+            label="Filtrer les participants"
+            value={participantFilter}
+            onChange={setParticipantFilter}
+            onKeyDown={onParticipantFilterKeyDown}
+            sx={{ minWidth: 0, mb: 0.75 }}
+          />
           <Box
             ref={participantsGridRef}
             sx={wizardGridBoxSx}
             onKeyDownCapture={onClubGridKeyDown}
           >
             <TourParticipantGrid
-              rows={availableClubRows}
+              rows={visibleClubRows}
               loading={loading}
               selection={participantSelection}
               onSelectionChange={(sel) => {
@@ -925,7 +1008,7 @@ export function TourWizardStep6Rencontres({
                 setParticipantSelection(id ? [id] : []);
                 setSelectedParticipantId(id);
               }}
-              getLabel={(row) => resolveProgrammedParticipantName({ participant: row, mode: 'stable' })}
+              getLabel={getParticipantLabel}
               onRowDoubleClick={(rowId) => {
                 const id = String(rowId ?? '').trim();
                 if (!id || loading || (hasMultipleGroups && !selectedGroup)) return;
