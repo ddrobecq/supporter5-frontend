@@ -1,7 +1,12 @@
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import { Box, Stack } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useEntityImage } from '../lib/useEntityImage';
+
+// Delay before a mouse click opens the club, so that a double-click (which opens the match
+// through the grid row) can cancel it.
+const SINGLE_CLICK_DELAY_MS = 250;
 
 interface ClubCellProps {
   clubId: string;
@@ -14,15 +19,32 @@ interface ClubCellProps {
 
 export function ClubCell({ clubId, clubName, alignRight = false, italic = false, bold = false, onClick }: ClubCellProps) {
   const { src } = useEntityImage('club', clubId);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearClickTimer = () => {
+    if (clickTimerRef.current !== null) {
+      clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+    }
+  };
+  useEffect(() => clearClickTimer, []);
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onClick?.();
     }
   };
+  // Single click opens the club after a short delay; a second click (double-click) cancels it and
+  // the native dblclick event still bubbles to the grid row.
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    onClick?.();
+    clearClickTimer();
+    if (event.detail >= 2) {
+      return;
+    }
+    clickTimerRef.current = setTimeout(() => {
+      clickTimerRef.current = null;
+      onClick?.();
+    }, SINGLE_CLICK_DELAY_MS);
   };
 
   return (
