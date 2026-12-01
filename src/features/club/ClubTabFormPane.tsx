@@ -31,6 +31,7 @@ import {
 import type { GridColDef, GridRowId } from '@mui/x-data-grid';
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { AppFeedbackSnackbar } from '../../components/AppFeedbackSnackbar';
 import type { FeedbackMessage } from '../../components/AppFeedbackSnackbar';
 import { CompletenessChip } from '../../components/CompletenessChip';
@@ -332,13 +333,16 @@ export function ClubTabFormPane({ tabPath, clubId, active }: ClubTabFormPaneProp
   };
 
   const handleAutoDetectColors = async () => {
-    if (!clubImage.src) {
+    const crestSrc = clubImageDraft === undefined ? clubImage.src : clubImageDraft;
+    if (!crestSrc) {
+      setSnackbar({ severity: 'warning', message: 'Aucun écusson à analyser.' });
       return;
     }
 
     try {
-      const detected = await extractDominantColorsFromImage(clubImage.src);
+      const detected = await extractDominantColorsFromImage(crestSrc);
       if (!detected) {
+        setSnackbar({ severity: 'warning', message: 'Aucune couleur dominante détectée.' });
         return;
       }
       setProfileDraft((prev) => ({ ...prev, fond: detected.fond, texte: detected.texte }));
@@ -650,6 +654,33 @@ export function ClubTabFormPane({ tabPath, clubId, active }: ClubTabFormPaneProp
       return false;
     } finally {
       setNameDialogSaving(false);
+    }
+  };
+
+  const handleNameDialogKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+
+    // Always consume Enter: this dialog is a MUI Portal, so React's synthetic event would
+    // otherwise keep bubbling through the component tree into the panes behind it.
+    if (event.key === 'Enter') {
+      event.stopPropagation();
+    }
+
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName?.toLowerCase();
+    // Leave Enter/Escape to list-like controls (native "Evénement" select), multi-line inputs
+    // and focused buttons (Annuler, calendar icon), which handle the key themselves.
+    if (tag === 'select' || tag === 'textarea' || tag === 'button') return;
+    const comboBox = target?.closest('[role="combobox"]');
+    if (comboBox?.getAttribute('aria-expanded') === 'true') return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (nameDialogSaving) return;
+    if (event.key === 'Enter') {
+      void handleNameDialogSave();
+    } else {
+      setNameDialogOpen(false);
     }
   };
 
@@ -1152,7 +1183,7 @@ export function ClubTabFormPane({ tabPath, clubId, active }: ClubTabFormPaneProp
         </Box>
       ) : null}
 
-      <Dialog open={nameDialogOpen} onClose={() => { if (!nameDialogSaving) setNameDialogOpen(false); }} fullWidth maxWidth="sm">
+      <Dialog open={nameDialogOpen} onClose={() => { if (!nameDialogSaving) setNameDialogOpen(false); }} onKeyDown={handleNameDialogKeyDown} fullWidth maxWidth="sm">
         <DialogTitle>{nameDialogMode === 'create' ? 'Ajouter un nom de club' : 'Modifier un nom de club'}</DialogTitle>
         <DialogContent>
           <Stack spacing={1.5} sx={{ pt: 0.75 }}>
