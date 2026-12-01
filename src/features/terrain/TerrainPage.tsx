@@ -62,6 +62,7 @@ export function TerrainPage({ onOpenInTab }: TerrainPageProps) {
       messages={TERRAIN_MESSAGES}
       title="Stades"
       searchLabel="Rechercher un terrain"
+      searchPrefillField="STADE"
       primaryKey="TECLEUNIK"
       resolveId={resolveTerrainId}
       resolveLabel={resolveTerrainLabel}

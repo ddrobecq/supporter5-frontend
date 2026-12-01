@@ -11,17 +11,22 @@ interface EpreuveCreateWizardDialogProps {
   onClose: () => void;
   onCreated: (createdId: string | number, label: string) => Promise<void> | void;
   onError: (message: string) => void;
+  /** Prefills the name on opening (search text of the list). */
+  initialSearch?: string;
 }
 
-export function EpreuveCreateWizardDialog({ open, onClose, onCreated, onError }: EpreuveCreateWizardDialogProps) {
+export function EpreuveCreateWizardDialog({ open, onClose, onCreated, onError, initialSearch = '' }: EpreuveCreateWizardDialogProps) {
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState<Array<{ IDEPREUVE: number; EPREUVE: string; SCORE: number }>>([]);
 
-  // Reset on close, while rendering, on the dependencies of the focus effect below.
+  // Prefill on open and reset on close, while rendering, on the dependencies of the focus effect below.
   const openChanged = useDepsChanged([open]);
+  if (openChanged && open) {
+    setName(initialSearch);
+  }
   if (openChanged && !open) {
     setName('');
     setSaving(false);

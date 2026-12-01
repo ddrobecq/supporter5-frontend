@@ -39,6 +39,7 @@ export function DevisePage({ onOpenInTab }: DevisePageProps) {
       messages={DEVISE_MESSAGES}
       title="Devises"
       searchLabel="Rechercher une devise"
+      searchPrefillField="NOM"
       primaryKey="DVCLEUNIK"
       resolveId={resolveDeviseId}
       resolveLabel={resolveDeviseLabel}

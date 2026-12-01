@@ -44,6 +44,7 @@ export function VillePage({ onOpenInTab, onSelectVille }: VillePageProps) {
       messages={VILLE_MESSAGES}
       title="Villes"
       searchLabel="Rechercher une ville"
+      searchPrefillField="NOM"
       primaryKey="VICLEUNIK"
       resolveId={resolveVilleId}
       resolveLabel={resolveVilleLabel}

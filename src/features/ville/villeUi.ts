@@ -38,7 +38,8 @@ export function resolveVilleId(row: VilleRow): string | number | undefined {
   return undefined;
 }
 
+/** Always includes the VILLE columns so the create form works when the list is empty (search without match). */
 export function buildVilleFormFields(source?: VilleRow): string[] {
   const sourceFields = source ? Object.keys(source) : [];
-  return sourceFields.filter((f, i, a) => a.indexOf(f) === i);
+  return [...sourceFields, 'VICLEUNIK', 'NOM', 'IDNATIO'].filter((f, i, a) => a.indexOf(f) === i);
 }

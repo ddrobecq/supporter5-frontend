@@ -4,7 +4,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useExternalSaveTrigger } from '../../lib/useExternalSaveTrigger';
 import { EntityFormDialog } from '../../components/EntityFormDialog';
 import { NatioAutocomplete } from '../../components/NatioAutocomplete';
@@ -40,6 +40,7 @@ export function VilleFormDialog({
   onSubmit,
   saveCount = 0,
 }: VilleFormDialogProps) {
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const [values, setValues] = useState<VilleRow>({});
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -96,6 +97,16 @@ export function VilleFormDialog({
   useEffect(() => {
     syncDirty(JSON.stringify(values));
   }, [syncDirty, values]);
+
+  // Focus the name on creation; the timeout lets the dialog finish mounting.
+  useEffect(() => {
+    if (!open || mode !== 'create' || embedded) return;
+    const timer = window.setTimeout(() => {
+      nameInputRef.current?.focus();
+      nameInputRef.current?.select();
+    }, 10);
+    return () => window.clearTimeout(timer);
+  }, [open, mode, embedded]);
 
   const handleSave = async () => {
     // Valider avant envoi
@@ -162,6 +173,7 @@ export function VilleFormDialog({
       {nameField ? (
         <TextField
           label={labelsByField[nameField] ?? nameField}
+          inputRef={nameInputRef}
           value={(values[nameField] as string | number | undefined) ?? ''}
           onChange={(e) => {
             setValues((prev) => ({ ...prev, [nameField]: e.target.value }));

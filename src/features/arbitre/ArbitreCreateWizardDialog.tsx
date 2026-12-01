@@ -14,9 +14,11 @@ interface ArbitreCreateWizardDialogProps {
   onClose: () => void;
   onCreate: (payload: ArbitreCreateWizardPayload) => Promise<void>;
   onError: (message: string) => void;
+  /** Prefills the name on opening (search text of the list). */
+  initialSearch?: string;
 }
 
-export function ArbitreCreateWizardDialog({ open, onClose, onCreate, onError }: ArbitreCreateWizardDialogProps) {
+export function ArbitreCreateWizardDialog({ open, onClose, onCreate, onError, initialSearch = '' }: ArbitreCreateWizardDialogProps) {
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
   const [saving, setSaving] = useState(false);
@@ -27,8 +29,11 @@ export function ArbitreCreateWizardDialog({ open, onClose, onCreate, onError }: 
   const [suggestions, setSuggestions] = useState<ArbitreSuggestionRow[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
 
-  // Reset on close, while rendering, on the dependencies of the focus effect below.
+  // Prefill on open and reset on close, while rendering, on the dependencies of the focus effect below.
   const openChanged = useDepsChanged([open]);
+  if (openChanged && open) {
+    setNom(initialSearch);
+  }
   if (openChanged && !open) {
     setStep(1);
     setSaving(false);

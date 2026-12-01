@@ -32,5 +32,5 @@ export function resolveTerrainId(row: TerrainRow): string | number | undefined {
 
 export function buildTerrainFormFields(source?: TerrainRow): string[] {
   const sourceFields = source ? Object.keys(source) : [];
-  return [...sourceFields, 'TERRAIN_LOGO'].filter((f, i, a) => a.indexOf(f) === i);
+  return [...sourceFields, 'STADE', 'IDVILLE', 'VILLE_NOM', 'TERRAIN_LOGO'].filter((f, i, a) => a.indexOf(f) === i);
 }

@@ -39,6 +39,7 @@ export function CircPage({ onOpenInTab }: CircPageProps) {
       messages={CIRC_MESSAGES}
       title="Circonstances"
       searchLabel="Rechercher une circonstance"
+      searchPrefillField="CIRC"
       primaryKey="IDCIRC"
       resolveId={resolveCircId}
       resolveLabel={resolveCircLabel}

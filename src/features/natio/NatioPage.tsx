@@ -67,6 +67,7 @@ export function NatioPage({ onOpenInTab }: NatioPageProps) {
       messages={NATIO_MESSAGES}
       title="Pays"
       searchLabel="Rechercher un pays"
+      searchPrefillField="PAYS"
       primaryKey="IDNATIO"
       resolveId={resolveNatioId}
       resolveLabel={resolveNatioLabel}

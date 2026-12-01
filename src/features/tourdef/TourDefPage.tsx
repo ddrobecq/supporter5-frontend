@@ -39,6 +39,7 @@ export function TourDefPage({ onOpenInTab }: TourDefPageProps) {
       messages={TOUR_DEF_MESSAGES}
       title="Définitions de Tour"
       searchLabel="Rechercher une définition de tour"
+      searchPrefillField="NOM"
       primaryKey="TDCLEUNIK"
       resolveId={resolveTourDefId}
       resolveLabel={resolveTourDefLabel}

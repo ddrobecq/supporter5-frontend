@@ -22,6 +22,8 @@ export interface EntityListCreateDialogProps {
   /** Reloads the list, closes the wizard, notifies, then opens the new row in a tab. */
   onCreated: (createdId: string | number, label: string) => Promise<void>;
   onError: (message: string) => void;
+  /** Search text at the time « Nouveau » was clicked (trimmed, empty when numeric), to prefill the name. */
+  initialSearch: string;
 }
 
 interface EntityListPageBaseProps<Row extends Record<string, unknown>> {
@@ -39,6 +41,8 @@ interface EntityListPageBaseProps<Row extends Record<string, unknown>> {
   onOpenInTab?: (payload: OpenInTabPayload) => void;
   /** Picker mode: receives the opened row instead of `onOpenInTab`. */
   onSelectRow?: (row: Row) => void;
+  /** Form field prefilled with the search text when creating through the form dialog. */
+  searchPrefillField?: string;
 }
 
 interface FormCreationProps<Row extends Record<string, unknown>> extends EntityListPageBaseProps<Row> {
@@ -52,6 +56,12 @@ interface WizardCreationProps<Row extends Record<string, unknown>> extends Entit
   api: Omit<EntityApi<Row>, 'create'>;
   resolveId?: undefined;
   renderCreateDialog: (dialog: EntityListCreateDialogProps) => ReactNode;
+}
+
+/** Search text proposed as the new entity's name: trimmed, ignored when numeric (id search). */
+function toNamePrefill(search: string): string {
+  const text = search.trim();
+  return /^\d+$/.test(text) ? '' : text;
 }
 
 export type EntityListPageProps<Row extends Record<string, unknown>> = FormCreationProps<Row> | WizardCreationProps<Row>;
@@ -70,9 +80,13 @@ export function EntityListPage<Row extends Record<string, unknown>>(props: Entit
     renderFormDialog,
     onOpenInTab,
     onSelectRow,
+    searchPrefillField,
   } = props;
   const page = useEntityPage<Row>(api, messages);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [createSearch, setCreateSearch] = useState('');
+  // Snapshot taken on « Nouveau »: a stable reference, since the dialogs re-initialize when initialData changes.
+  const [createDefaults, setCreateDefaults] = useState<Row | undefined>(undefined);
 
   const gridColumns = useMemo(
     () => (typeof columns === 'function' ? columns(page.rows) : columns),
@@ -120,6 +134,17 @@ export function EntityListPage<Row extends Record<string, unknown>>(props: Entit
     openRow(rowId);
   };
 
+  const handleNew = () => {
+    const prefill = toNamePrefill(page.search);
+    if (props.renderCreateDialog) {
+      setCreateSearch(prefill);
+      setCreateDialogOpen(true);
+      return;
+    }
+    setCreateDefaults(searchPrefillField && prefill ? ({ [searchPrefillField]: prefill } as Row) : undefined);
+    page.openCreateDialog();
+  };
+
   const handleFormSubmit = async (payload: Row) => {
     if (props.renderCreateDialog === undefined && onOpenInTab && page.dialogMode === 'create') {
       await createAndOpenInTab({
@@ -148,7 +173,7 @@ export function EntityListPage<Row extends Record<string, unknown>>(props: Entit
       open: page.dialogOpen,
       mode: page.dialogMode,
       primaryKey,
-      initialData: page.activeRow,
+      initialData: page.dialogMode === 'create' ? createDefaults : page.activeRow,
       onClose: () => page.setDialogOpen(false),
       onSubmit: handleFormSubmit,
     },
@@ -164,7 +189,7 @@ export function EntityListPage<Row extends Record<string, unknown>>(props: Entit
       search={page.search}
       onSearchChange={page.setSearch}
       searchInputRef={page.searchInputRef}
-      onNew={props.renderCreateDialog ? () => setCreateDialogOpen(true) : page.openCreateDialog}
+      onNew={handleNew}
       onOpen={handleOpen}
       onDelete={() => void page.handleOpenDeleteConfirm()}
       actionButtonsRowRef={page.actionButtonsRowRef}
@@ -189,6 +214,7 @@ export function EntityListPage<Row extends Record<string, unknown>>(props: Entit
             onClose: () => setCreateDialogOpen(false),
             onCreated: handleCreated,
             onError: (message) => page.setSnackbar({ severity: 'error', message }),
+            initialSearch: createSearch,
           })}
         </>
       ) : formDialog}
