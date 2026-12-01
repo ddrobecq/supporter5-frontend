@@ -1147,6 +1147,7 @@ export function TourWizardDialog({
                 competitionId={Number(competitionId) || 0}
                 currentTourOrder={Number(draft.ordre) || 0}
                 competitionSeason={String(competitionSeason ?? '').trim()}
+                tourType={draft.type}
                 nbGroupe={draft.nbGroupe}
                 groupNames={groupNames}
                 rows={participantDraftRows}

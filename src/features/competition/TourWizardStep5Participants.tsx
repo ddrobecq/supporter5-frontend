@@ -31,6 +31,7 @@ import { ClubSelectionDialog } from './ClubSelectionDialog';
 import { TourMalusDialog, type TourMalusFormValues } from './TourMalusDialog';
 import { TourMalusListDialog } from './TourMalusListDialog';
 import type { TourMalusRow, TourParticipantRow } from './types';
+import type { TourType } from './tourWizardDialogModel';
 import type { ClubGridRow } from '../club/types';
 
 /** Stable reference so the resolver memos are not invalidated on every render. */
@@ -49,6 +50,7 @@ interface TourWizardStep5ParticipantsProps {
   competitionId: number;
   currentTourOrder: number;
   competitionSeason: string;
+  tourType: TourType;
   nbGroupe: number;
   groupNames: string[];
   rows: TourParticipantRow[];
@@ -64,6 +66,7 @@ export function TourWizardStep5Participants({
   competitionId,
   currentTourOrder,
   competitionSeason,
+  tourType,
   nbGroupe,
   groupNames,
   rows,
@@ -114,6 +117,10 @@ export function TourWizardStep5Participants({
   const normalizedNbGroupe = Math.max(1, Number(nbGroupe) || 1);
   const hasMultipleGroups = normalizedNbGroupe > 1;
   const existingGroupNames = useMemo(() => getDistinctNonEmptyGroupNames(rows), [rows]);
+  // Eliminatoire groups ("Match NN") identify one duel and are assigned from the rencontres: a new participant has none.
+  const newParticipantGroup = hasMultipleGroups
+    ? selectedGroupId
+    : (tourType === 'eliminatoire' ? '' : (existingGroupNames[0] ?? ''));
 
   const effectiveGroupNames = useMemo(() => {
     if (!hasMultipleGroups) {
@@ -252,13 +259,16 @@ export function TourWizardStep5Participants({
       return;
     }
 
-    const clubLabel = String(club?.CLUB_NOM_COMPLET ?? club?.CLUB_ABREGE ?? normalizedClubId).trim();
+    // Same label as the API participants (CLUB = CLUB.CLUB, i.e. the abbreviated name).
+    const clubLabel = String(club?.CLUB_ABREGE ?? '').trim()
+      || String(club?.CLUB_NOM_COMPLET ?? '').trim()
+      || normalizedClubId;
     const nextRow: TourParticipantRow = {
       PACLEUNIK: getNextLocalId(),
       TUCLEUNIK: 0,
       IDCLUB: normalizedClubId,
       CLUB: clubLabel,
-      GROUPE: hasMultipleGroups ? selectedGroupId : (existingGroupNames[0] ?? ''),
+      GROUPE: newParticipantGroup,
       PASource: '',
       PAClassement: 0,
     };
@@ -334,7 +344,7 @@ export function TourWizardStep5Participants({
         TUCLEUNIK: 0,
         IDCLUB: '',
         CLUB: '',
-        GROUPE: hasMultipleGroups ? selectedGroupId : (existingGroupNames[0] ?? ''),
+        GROUPE: newParticipantGroup,
         PASource: paSource,
         PAClassement: Number(paSource.split(',')[2] ?? 0) || 0,
       });
