@@ -105,21 +105,16 @@ export const TourQualifiesCard = forwardRef<TourClassementCardHandle, TourQualif
                   const clubId = String(row.IDCLUB ?? '').trim();
                   const clubName = String(row.CLUB ?? '');
                   return (
-                    <Stack key={group} direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      <Box sx={{ minWidth: 0 }}>
-                        <ClassementClubCell
-                          clubId={clubId}
-                          clubName={clubName}
-                          lockedQualifAbrege={row.LOCKED_QUALIF_ABREGE}
-                          lockedQualifLibelle={row.LOCKED_QUALIF_LIBELLE}
-                          lockedQualifCouleur={row.LOCKED_QUALIF_COULEUR}
-                          onClick={clubId && onOpenClub ? () => onOpenClub(clubId, clubName) : undefined}
-                        />
-                      </Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                        {group}
-                      </Typography>
-                    </Stack>
+                    <Box key={group} sx={{ minWidth: 0 }}>
+                      <ClassementClubCell
+                        clubId={clubId}
+                        clubName={clubName}
+                        lockedQualifAbrege={row.LOCKED_QUALIF_ABREGE}
+                        lockedQualifLibelle={row.LOCKED_QUALIF_LIBELLE}
+                        lockedQualifCouleur={row.LOCKED_QUALIF_COULEUR}
+                        onClick={clubId && onOpenClub ? () => onOpenClub(clubId, clubName) : undefined}
+                      />
+                    </Box>
                   );
                 })}
               </Stack>
