@@ -315,6 +315,12 @@ export function TourWizardStep6Rencontres({
     return buildLockedParticipantKeys(rencontres, selectedCircId, normalizeCircId);
   }, [rencontres, selectedCircId]);
 
+  // Same labels as the Participants step: potential clubs (or the actual qualified club) for programmed participants.
+  const getParticipantLabel = useCallback(
+    (row: TourParticipantRow) => resolveProgrammedParticipantName({ participant: row, mode: 'dynamic' }),
+    [resolveProgrammedParticipantName],
+  );
+
   const availableClubRows = useMemo(() => {
     const rows = buildAvailableClubRows(
       participants,
@@ -325,17 +331,12 @@ export function TourWizardStep6Rencontres({
       getParticipantIdentityKey,
     );
 
-    return [...rows].sort((left, right) => String(left.CLUB ?? '').trim().localeCompare(
-      String(right.CLUB ?? '').trim(),
+    return [...rows].sort((left, right) => getParticipantLabel(left).localeCompare(
+      getParticipantLabel(right),
       'fr',
       { sensitivity: 'base' },
     ));
-  }, [participants, lockedParticipantKeys, pending, hasMultipleGroups, selectedGroup]);
-
-  const getParticipantLabel = useCallback(
-    (row: TourParticipantRow) => resolveProgrammedParticipantName({ participant: row, mode: 'stable' }),
-    [resolveProgrammedParticipantName],
-  );
+  }, [participants, lockedParticipantKeys, pending, hasMultipleGroups, selectedGroup, getParticipantLabel]);
 
   const visibleClubRows = useMemo(() => {
     const needle = foldForSearch(participantFilter.trim());
