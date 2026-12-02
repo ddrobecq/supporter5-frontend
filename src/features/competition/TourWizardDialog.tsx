@@ -66,6 +66,7 @@ import { TourWizardStep4Groupes, type TourWizardGroupSettings } from './TourWiza
 import { TourWizardStep4Classement } from './TourWizardStep4Classement';
 import { TourWizardStep5Participants } from './TourWizardStep5Participants';
 import { TourWizardStep6Rencontres } from './TourWizardStep6Rencontres';
+import { invalidateProgrammedParticipantSourceCache } from './useProgrammedParticipantLabels';
 import { getDistinctNonEmptyGroupNames } from './tourWizardGroups';
 import { assignEliminatoireMatchGroups } from './tourWizardEliminatoireGroups';
 import type {
@@ -700,6 +701,8 @@ export function TourWizardDialog({
 
       await addTourParticipant(tourId, clubId, groupe, paSource);
     }
+    // Programmed participants of later tours resolve their labels from this tour: drop its stale cached data.
+    invalidateProgrammedParticipantSourceCache(tourId);
 
     if (malusDraftRows.length > 0) {
       // Participants added in the draft (negative ids) now have their server PACLEUNIK: resolve it

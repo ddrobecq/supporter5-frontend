@@ -65,6 +65,30 @@ const tourMetaCache = new Map<number, SourceTourMeta>();
 const competitionCache = new Map<number, CompetitionRow>();
 const participantsCache = new Map<number, TourParticipantRow[]>();
 
+/** Forgets the cached data of a tour whose participants were modified, so that the next resolvers reload it. */
+export function invalidateProgrammedParticipantSourceCache(tourId: number): void {
+  tourMetaCache.delete(tourId);
+  participantsCache.delete(tourId);
+}
+
+/** Source tours reachable from tourIds by following the PASource of the cached participants (cached or not). */
+function collectSourceTourClosure(tourIds: number[]): number[] {
+  const visited = new Set<number>();
+  const pending = [...tourIds];
+  while (pending.length > 0) {
+    const id = Number(pending.shift());
+    if (!Number.isInteger(id) || id <= 0 || visited.has(id)) continue;
+    visited.add(id);
+    (participantsCache.get(id) ?? []).forEach((participant) => {
+      const nestedTourId = parsePaSourceForLabel(participant.PASource)?.tourId;
+      if (nestedTourId && !visited.has(nestedTourId)) {
+        pending.push(nestedTourId);
+      }
+    });
+  }
+  return Array.from(visited);
+}
+
 function buildInitialFromCache(tourIds: number[]): {
   details: Record<string, SourceTourMeta>;
   competitions: Record<string, CompetitionRow>;
@@ -74,7 +98,7 @@ function buildInitialFromCache(tourIds: number[]): {
   const competitions: Record<string, CompetitionRow> = {};
   const participants: Record<string, TourParticipantRow[]> = {};
 
-  for (const id of tourIds) {
+  for (const id of collectSourceTourClosure(tourIds)) {
     const meta = tourMetaCache.get(id);
     if (!meta) continue;
     details[String(id)] = meta;
@@ -313,7 +337,7 @@ export function useProgrammedParticipantResolver(
     }
 
     const fromCache = buildInitialFromCache(tourIds);
-    const missingTourIds = tourIds.filter((id) => !tourMetaCache.has(id) || !participantsCache.has(id));
+    const missingTourIds = collectSourceTourClosure(tourIds).filter((id) => !tourMetaCache.has(id) || !participantsCache.has(id));
     if (missingTourIds.length === 0) {
       return;
     }

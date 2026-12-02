@@ -10,13 +10,6 @@ export interface ProgrammedClubGroup {
   clubs: string[];
 }
 
-export function getParticipantLabel(row: TourParticipantRow): string {
-  const clubName = String(row.CLUB ?? '').trim();
-  if (clubName) return clubName;
-  const source = String(row.PASource ?? '').trim();
-  return source ? `Programme (${source})` : '(Participant programme)';
-}
-
 export function getDistinctSourceGroups(rows: TourParticipantRow[]): string[] {
   return Array.from(new Set(rows.map((row) => String(row.GROUPE ?? '').trim())))
     .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
@@ -41,6 +34,7 @@ export function buildSourceRankSelectOptions(
 export function buildPossibleProgrammedClubsByGroup(
   programSourceParticipants: TourParticipantRow[],
   selectedRanks: number[],
+  getLabel: (row: TourParticipantRow) => string,
 ): ProgrammedClubGroup[] {
   if (selectedRanks.length === 0) {
     return [];
@@ -62,7 +56,7 @@ export function buildPossibleProgrammedClubsByGroup(
     const labels = Array.from(
       new Set(
         rowsForDisplay
-          .map((row) => getParticipantLabel(row))
+          .map((row) => getLabel(row))
           .map((label) => String(label ?? '').trim())
           .filter(Boolean),
       ),

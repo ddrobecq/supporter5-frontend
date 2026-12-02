@@ -7,7 +7,11 @@ import {
   buildSourceRankSelectOptions,
   getDistinctRanks,
 } from './tourWizardProgrammedParticipants';
+import { useProgrammedParticipantResolver } from './useProgrammedParticipantLabels';
 import type { CompetitionRow, CompetitionTourRow, TourParticipantRow } from './types';
+
+/** Stable reference so the resolver memos are not invalidated on every render. */
+const NO_EXTRA_SOURCES: unknown[] = [];
 
 interface UseTourWizardProgrammedParticipantsArgs {
   competitionId: number;
@@ -70,10 +74,23 @@ export function useTourWizardProgrammedParticipants({
     [isSelectedProgramTourEliminatoire, sourceRankOptions],
   );
 
+  // Loads the nested source tours of the source participants so that programmed ones show their potential clubs.
+  const resolveProgrammedParticipantName = useProgrammedParticipantResolver(
+    programSourceParticipants,
+    competitionId,
+    competitionSeason,
+    NO_EXTRA_SOURCES,
+    onError,
+  );
+
   const possibleProgrammedClubsByGroup = useMemo(() => {
     const selectedRanks = Array.from(new Set(programSourceRanks.map(Number).filter((rank) => Number.isInteger(rank) && rank > 0)));
-    return buildPossibleProgrammedClubsByGroup(programSourceParticipants, selectedRanks);
-  }, [programSourceParticipants, programSourceRanks]);
+    return buildPossibleProgrammedClubsByGroup(
+      programSourceParticipants,
+      selectedRanks,
+      (row) => resolveProgrammedParticipantName({ participant: row, mode: 'dynamic' }),
+    );
+  }, [programSourceParticipants, programSourceRanks, resolveProgrammedParticipantName]);
 
   // Synchronous resets run while rendering, on the same dependencies as the matching loading effects below.
   const competitionsDepsChanged = useDepsChanged([competitionId, onError, programDialogOpen, programSeason]);
