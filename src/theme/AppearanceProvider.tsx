@@ -206,6 +206,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
             '&.Mui-selected': {
               backgroundColor: paletteMode === 'dark' ? '#315b86' : '#244a73',
               color: '#ffffff',
+              // MUI inputs use text.primary instead of inheriting: force the selected-row text color in edit cells.
+              '& .MuiInputBase-input': {
+                color: '#ffffff',
+              },
             },
             '&.Mui-selected:hover': {
               backgroundColor: paletteMode === 'dark' ? '#315b86' : '#244a73',

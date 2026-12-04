@@ -1,7 +1,7 @@
 {
   "name": "front",
   "private": true,
-  "version": "5.68.3",
+  "version": "5.68.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
