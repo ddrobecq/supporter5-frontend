@@ -47,15 +47,6 @@ function formatEliminatoireOutcomeLabel(rank: number): string {
   return formatRankLabel(rank);
 }
 
-function parseEliminatoireGroupPair(groupName: string): { leftParticipantId: number; rightParticipantId: number } | null {
-  const match = /^(\d+)\s*vs\s*(\d+)$/i.exec(String(groupName ?? '').trim());
-  if (!match) return null;
-  const left = Number(match[1]);
-  const right = Number(match[2]);
-  if (!Number.isInteger(left) || left <= 0 || !Number.isInteger(right) || right <= 0) return null;
-  return { leftParticipantId: left, rightParticipantId: right };
-}
-
 type SourceTourMeta = CompetitionTourRow & { SAISON?: string; COCLEUNIK?: number; NOM?: string };
 
 /** Reference stable pour les appelants sans sources supplementaires (evite d'invalider les memos a chaque rendu). */
@@ -145,18 +136,12 @@ function resolveDynamicNamesFromSource(
   }
 
   visited.add(normalizedSource);
-  const duel = parseEliminatoireGroupPair(parsed.groupName);
   const sourceRows = sourceTourParticipantsById[String(parsed.tourId)] ?? [];
   const isEliminatoireSource = Number(sourceTourDetailsById[String(parsed.tourId)]?.TYPE_ID ?? 0) === 2;
   const groupRows = sourceRows.filter((candidate) => String(candidate.GROUPE ?? '').trim() === parsed.groupName);
   const rankedGroupRows = groupRows.filter((candidate) => Number(candidate.PAClassement ?? 0) === parsed.rank);
   // Eliminatoire source not played yet (no ranking): every participant of the match remains a potential candidate.
-  const candidates = duel
-    ? sourceRows.filter((candidate) => (
-      Number(candidate.PACLEUNIK) === duel.leftParticipantId
-      || Number(candidate.PACLEUNIK) === duel.rightParticipantId
-    ))
-    : (rankedGroupRows.length === 0 && isEliminatoireSource ? groupRows : rankedGroupRows);
+  const candidates = rankedGroupRows.length === 0 && isEliminatoireSource ? groupRows : rankedGroupRows;
 
   const names = new Set<string>();
   candidates.forEach((candidate) => {
@@ -225,17 +210,14 @@ function resolveProgrammedParticipantNameWith(
 
   if (isEliminatoireSource) {
     const outcomeLabel = formatEliminatoireOutcomeLabel(parsed.rank);
-    const duel = parseEliminatoireGroupPair(parsed.groupName);
-    if (duel) {
-      const sourceRows = sourceTourParticipantsById[String(parsed.tourId)] ?? [];
-      const leftParticipant = sourceRows.find((candidate) => Number(candidate.PACLEUNIK) === duel.leftParticipantId);
-      const rightParticipant = sourceRows.find((candidate) => Number(candidate.PACLEUNIK) === duel.rightParticipantId);
-      const leftLabel = leftParticipant
-        ? resolveProgrammedParticipantNameWith(context, { participant: leftParticipant, mode: 'stable' }, visited)
-        : `Participant ${duel.leftParticipantId}`;
-      const rightLabel = rightParticipant
-        ? resolveProgrammedParticipantNameWith(context, { participant: rightParticipant, mode: 'stable' }, visited)
-        : `Participant ${duel.rightParticipantId}`;
+    const duelParticipants = parsed.groupName
+      ? (sourceTourParticipantsById[String(parsed.tourId)] ?? [])
+        .filter((candidate) => String(candidate.GROUPE ?? '').trim() === parsed.groupName)
+        .sort((left, right) => Number(left.PACLEUNIK) - Number(right.PACLEUNIK))
+      : [];
+    if (duelParticipants.length === 2) {
+      const leftLabel = resolveProgrammedParticipantNameWith(context, { participant: duelParticipants[0], mode: 'stable' }, visited);
+      const rightLabel = resolveProgrammedParticipantNameWith(context, { participant: duelParticipants[1], mode: 'stable' }, visited);
       visited.delete(sourceValue);
       return `${outcomeLabel} de ${leftLabel} vs ${rightLabel}`;
     }
