@@ -18,6 +18,7 @@ const MaintenancePage = lazy(() => import('./features/maintenance/MaintenancePag
 const BackendMaintenancePage = lazy(() => import('./features/maintenance/BackendMaintenancePage').then((module) => ({ default: module.BackendMaintenancePage })));
 const TraficPage = lazy(() => import('./features/trafic/TraficPage').then((module) => ({ default: module.TraficPage })));
 const ClubPublicPage = lazy(() => import('./features/club/ClubPublicPage').then((module) => ({ default: module.ClubPublicPage })));
+const CompetitionPublicPage = lazy(() => import('./features/competition/CompetitionPublicPage').then((module) => ({ default: module.CompetitionPublicPage })));
 const ConfigurationPage = lazy(() => import('./features/configuration/ConfigurationPage').then((module) => ({ default: module.ConfigurationPage })));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout').then((module) => ({ default: module.AdminLayout })));
 const PublicLayout = lazy(() => import('./layouts/PublicLayout').then((module) => ({ default: module.PublicLayout })));
@@ -27,6 +28,8 @@ interface EntityRouteDefinition {
   shortPath: string;
   adminPath: string;
   paramName: string;
+  /** The short path is served by a public page, so no redirect to the admin is generated. */
+  publicShortPath?: boolean;
 }
 
 interface RedirectByParamProps {
@@ -55,7 +58,7 @@ const ENTITY_ROUTES: EntityRouteDefinition[] = [
   { shortPath: 'devise', adminPath: 'admin/devise', paramName: 'deviseId' },
   { shortPath: 'circ', adminPath: 'admin/circ', paramName: 'circId' },
   { shortPath: 'epreuve', adminPath: 'admin/epreuve', paramName: 'epreuveId' },
-  { shortPath: 'competitions', adminPath: 'admin/competitions', paramName: 'competitionId' },
+  { shortPath: 'competitions', adminPath: 'admin/competitions', paramName: 'competitionId', publicShortPath: true },
   { shortPath: 'tourdefs', adminPath: 'admin/tourdefs', paramName: 'tourDefId' },
   { shortPath: 'rss', adminPath: 'admin/rss', paramName: 'rssId' },
 ];
@@ -72,6 +75,7 @@ function App() {
           <Route path="/statistiques" element={<StatistiquesPage publicMode />} />
           <Route path="/parametres" element={<PublicSettingsPage />} />
           <Route path="/clubs/:clubId" element={<ClubPublicPage />} />
+          <Route path="/competitions/:competitionId" element={<CompetitionPublicPage />} />
           <Route path="/joueurs/:joueurId" element={<JoueurPublicPage />} />
           <Route path="/rencontres/:rencontreId" element={<RencontrePublicPage />} />
         </Route>
@@ -98,10 +102,10 @@ function App() {
             <Route path="/admin/maintenance-backend" element={<BackendMaintenancePage />} />
             <Route path="/admin/trafic" element={<TraficPage />} />
             <Route path="/admin/rencontres/:rencontreId" element={<EmptyRoute />} />
-            {ENTITY_ROUTES.map(({ shortPath, adminPath, paramName }) => (
+            {ENTITY_ROUTES.map(({ shortPath, adminPath, paramName, publicShortPath }) => (
               <Route key={adminPath}>
-                <Route path={`/${shortPath}`} element={<Navigate to="/admin/home" replace />} />
-                <Route path={`/${shortPath}/:${paramName}`} element={<RedirectByParam paramName={paramName} toPrefix={`/${adminPath}`} />} />
+                {publicShortPath ? null : <Route path={`/${shortPath}`} element={<Navigate to="/admin/home" replace />} />}
+                {publicShortPath ? null : <Route path={`/${shortPath}/:${paramName}`} element={<RedirectByParam paramName={paramName} toPrefix={`/${adminPath}`} />} />}
                 <Route path={`/${adminPath}`} element={<Navigate to="/admin/home" replace />} />
                 <Route path={`/${adminPath}/:${paramName}`} element={<EmptyRoute />} />
               </Route>

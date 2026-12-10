@@ -54,6 +54,7 @@ import { TourClassementCard, type TourClassementCardHandle } from '../calendrier
 import { TourQualifiesCard } from '../calendrier/TourQualifiesCard';
 import type { ClassementGroupMatch } from '../calendrier/tourClassementUtils';
 import { EpreuvePalmaresGrid } from '../epreuve/EpreuvePalmaresGrid';
+import { CompetitionTableauView } from './tableau/CompetitionTableauView';
 import { useProgrammedParticipantResolver } from './useProgrammedParticipantLabels';
 import { normalizeCircId } from './tourWizardRencontresUtils';
 import { canEditScore, rowStatusClass } from '../../lib/matchStatus';
@@ -64,7 +65,7 @@ interface CompetitionTabFormPaneProps {
   active: boolean;
 }
 
-type CompetitionTabKey = 'info' | 'deroules' | 'palmares';
+type CompetitionTabKey = 'info' | 'deroules' | 'tableau' | 'palmares';
 function resolveCompetitionLabel(row: CompetitionRow, fallback: string): string {
   const nom = String(row.NOM ?? '').trim();
   const saison = String(row.SAISON_LABEL ?? '').trim() || String(row.SAISON ?? '').trim();
@@ -90,6 +91,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
   const [saisonOptions, setSaisonOptions] = useState<SaisonOption[]>([]);
   const [activeTab, setActiveTab] = useState<CompetitionTabKey>('info');
   const [hasOpenedPalmaresTab, setHasOpenedPalmaresTab] = useState(false);
+  const [hasOpenedTableauTab, setHasOpenedTableauTab] = useState(false);
   const [tourMatchRows, setTourMatchRows] = useState<CalendrierRow[]>([]);
   const [tourMatchesLoading, setTourMatchesLoading] = useState(false);
   const [selectedMatchId, setSelectedMatchId] = useState<string | number | null>(null);
@@ -653,11 +655,13 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
             onChange={(_event, value: CompetitionTabKey) => {
               setActiveTab(value);
               if (value === 'palmares') setHasOpenedPalmaresTab(true);
+              if (value === 'tableau') setHasOpenedTableauTab(true);
             }}
             sx={{ minHeight: 36, '& .MuiTab-root': { minHeight: 36 } }}
           >
             <Tab value="info" label="Informations" />
             <Tab value="deroules" label="Deroules" />
+            <Tab value="tableau" label="Tableau" />
             <Tab value="palmares" label="Palmarès" />
           </Tabs>
 
@@ -777,6 +781,12 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
           {hasOpenedPalmaresTab && row.IDEPREUVE != null && String(row.IDEPREUVE) !== '' ? (
             <Box sx={{ display: activeTab === 'palmares' ? 'block' : 'none' }}>
               <EpreuvePalmaresGrid epreuveId={row.IDEPREUVE} highlightCompetitionId={row.COCLEUNIK ?? competitionId} />
+            </Box>
+          ) : null}
+
+          {hasOpenedTableauTab ? (
+            <Box sx={{ display: activeTab === 'tableau' ? 'block' : 'none' }}>
+              <CompetitionTableauView competitionId={competitionId} showIssues />
             </Box>
           ) : null}
 
