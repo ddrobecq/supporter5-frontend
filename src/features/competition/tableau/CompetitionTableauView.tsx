@@ -25,6 +25,9 @@ import { TreeCanvas } from './TreeCanvas.tsx'
 interface CompetitionTableauViewProps {
   competitionId: string | number
   showIssues: boolean
+  onOpenTour?: (tourId: number) => void
+  /** Changing this value re-fetches the data. */
+  reloadKey?: number
 }
 
 const ZOOMS = [60, 80, 100] as const
@@ -69,7 +72,7 @@ function stageTitle(stage: Stage): string {
   return stage.title
 }
 
-function TableauContent({ competitionId, showIssues }: CompetitionTableauViewProps) {
+function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: CompetitionTableauViewProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [data, setData] = useState<CompetitionTableau | null>(null)
@@ -84,6 +87,7 @@ function TableauContent({ competitionId, showIssues }: CompetitionTableauViewPro
     fetchCompetitionTableau(competitionId, controller.signal)
       .then((result) => {
         setData(result)
+        setError(null)
         setLoading(false)
       })
       .catch((err: unknown) => {
@@ -92,7 +96,7 @@ function TableauContent({ competitionId, showIssues }: CompetitionTableauViewPro
         setLoading(false)
       })
     return () => controller.abort()
-  }, [competitionId])
+  }, [competitionId, reloadKey])
 
   const onOpenRencontre = useCallback(
     (id: number) => navigate(entityPath('rencontre', id, location.pathname)),
@@ -228,6 +232,7 @@ function TableauContent({ competitionId, showIssues }: CompetitionTableauViewPro
                 supportedClubId={supportedClubId}
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
+                onOpenTour={onOpenTour}
               />
             )}
             {stage.kind === 'lanes' && (
@@ -240,6 +245,7 @@ function TableauContent({ competitionId, showIssues }: CompetitionTableauViewPro
                 supportedClubId={supportedClubId}
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
+                onOpenTour={onOpenTour}
               />
             )}
           </Paper>

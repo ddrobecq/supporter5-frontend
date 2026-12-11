@@ -84,6 +84,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
   const [tourDeleteConfirmOpen, setTourDeleteConfirmOpen] = useState(false);
   const [tourDeleteSaving, setTourDeleteSaving] = useState(false);
   const [tourMoveSaving, setTourMoveSaving] = useState(false);
+  const [tableauReloadKey, setTableauReloadKey] = useState(0);
   const [tourModalOpen, setTourModalOpen] = useState(false);
   const [tourModalMode, setTourModalMode] = useState<'create' | 'edit'>('create');
   const [tourModalEditingId, setTourModalEditingId] = useState<number | undefined>(undefined);
@@ -786,7 +787,15 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
 
           {hasOpenedTableauTab ? (
             <Box sx={{ display: activeTab === 'tableau' ? 'block' : 'none' }}>
-              <CompetitionTableauView competitionId={competitionId} showIssues />
+              <CompetitionTableauView
+                competitionId={competitionId}
+                showIssues
+                reloadKey={tableauReloadKey}
+                onOpenTour={(tourId) => {
+                  const tour = tourRows.find((row) => Number(row.TUCLEUNIK) === tourId);
+                  if (tour) openTourEditModal(tour);
+                }}
+              />
             </Box>
           ) : null}
 
@@ -810,6 +819,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
         onClose={() => setTourModalOpen(false)}
         onSaved={async () => {
           await reloadTours();
+          setTableauReloadKey((key) => key + 1);
         }}
         onError={(message) => setSnackbar({ severity: 'error', message })}
       />

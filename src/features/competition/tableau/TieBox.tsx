@@ -1,5 +1,8 @@
 import { memo } from 'react'
 import { Box, ButtonBase, Tooltip, useTheme } from '@mui/material'
+import type { Theme } from '@mui/material'
+import { alpha } from '@mui/material/styles'
+import { ClubIdentityInline } from '../../../components/ClubIdentityInline.tsx'
 import { LAYOUT } from './tableauLayout.ts'
 import type { TieLine, TieView } from './tableauTypes.ts'
 
@@ -29,43 +32,44 @@ function TieLineRow({ line, isFinal, supported, bad }: { line: TieLine; isFinal:
         px: 1,
         boxSizing: 'border-box',
         color: win || !line.clubName ? 'text.primary' : 'text.secondary',
-        bgcolor: bad ? '#fff1e6' : isFinal && win ? '#fdf3d7' : undefined,
+        bgcolor: bad ? alpha(ISSUE, 0.12) : isFinal && win ? alpha(GOLD, 0.18) : undefined,
         '& + &': { borderTop: 1, borderColor: 'divider' },
       }}
     >
-      <Box
-        component="span"
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          fontWeight: win ? 700 : 400,
-          color: bad ? '#9a3412' : supported ? 'primary.main' : undefined,
-        }}
-      >
-        {line.clubName}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex' }}>
+        <ClubIdentityInline
+          clubId={line.clubId}
+          clubName={line.clubName}
+          size={18}
+          linked={false}
+          nameSx={{
+            fontSize: 'inherit',
+            lineHeight: 1.3,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            fontWeight: win ? 700 : 400,
+            color: bad ? (t: Theme) => (t.palette.mode === 'dark' ? '#fdba74' : '#9a3412') : supported ? 'primary.main' : undefined,
+          }}
+        />
       </Box>
       {line.origin && (
         <Box component="span" sx={{ fontSize: 10, px: 0.75, py: '1px', borderRadius: '9px', bgcolor: 'action.selected', whiteSpace: 'nowrap' }}>
           {line.origin}
         </Box>
       )}
+      <Box component="span" sx={{ width: 26, flexShrink: 0, textAlign: 'center', fontSize: 11, color: 'text.secondary' }}>
+        {line.tab !== null ? `(${line.tab})` : ''}
+      </Box>
       {multiLeg &&
         line.legs.map((leg, i) => (
-          <Box key={i} component="span" sx={{ width: 18, textAlign: 'center', fontSize: 12, color: 'text.secondary' }}>
+          <Box key={i} component="span" sx={{ width: 18, flexShrink: 0, textAlign: 'center', fontSize: 12, color: 'text.secondary' }}>
             {leg}
           </Box>
         ))}
       {line.agg !== null && (
-        <Box component="span" sx={{ minWidth: 18, textAlign: 'right', fontWeight: 700 }}>
+        <Box component="span" sx={{ minWidth: 18, flexShrink: 0, textAlign: 'right', fontWeight: 700 }}>
           {line.agg}
-        </Box>
-      )}
-      {line.tab !== null && (
-        <Box component="span" sx={{ fontSize: 11, color: 'text.secondary' }}>
-          ({line.tab})
         </Box>
       )}
     </Box>

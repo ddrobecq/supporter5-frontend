@@ -1,4 +1,4 @@
-import { Box, Paper, Typography } from '@mui/material'
+import { Box, Link, Paper, Typography } from '@mui/material'
 import { LeagueStageView } from './LeagueStageView.tsx'
 import { LAYOUT } from './tableauLayout.ts'
 import type { LanesStage } from './tableauTypes.ts'
@@ -14,9 +14,10 @@ interface LanesStageViewProps {
   supportedClubId: string
   idEpreuve: number
   onOpenRencontre: (id: number) => void
+  onOpenTour?: (tourId: number) => void
 }
 
-export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre }: LanesStageViewProps) {
+export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre, onOpenTour }: LanesStageViewProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {stage.lanes.map(({ league, finalTree, barrage }) => (
@@ -32,7 +33,22 @@ export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts,
           />
           {barrage && (
             <Box sx={{ mt: 3 }}>
-              <Typography variant="subtitle2">{barrage.title}</Typography>
+              {onOpenTour && barrage.ties.length > 0 ? (
+                <Link
+                  component="button"
+                  type="button"
+                  variant="subtitle2"
+                  color="inherit"
+                  underline="hover"
+                  onClick={() => onOpenTour(barrage.ties[0].tourId)}
+                  aria-label={`Ouvrir le tour ${barrage.title}`}
+                  sx={{ display: 'block' }}
+                >
+                  {barrage.title}
+                </Link>
+              ) : (
+                <Typography variant="subtitle2">{barrage.title}</Typography>
+              )}
               <Typography variant="caption" color="text.secondary">
                 Entre {barrage.between[0]} et {barrage.between[1]}
               </Typography>
@@ -67,6 +83,7 @@ export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts,
                 supportedClubId={supportedClubId}
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
+                onOpenTour={onOpenTour}
               />
             </Box>
           )}

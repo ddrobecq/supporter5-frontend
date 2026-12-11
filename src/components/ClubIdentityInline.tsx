@@ -14,9 +14,11 @@ interface ClubIdentityInlineProps {
   nameSx?: SxProps<Theme>;
   sx?: SxProps<Theme>;
   showName?: boolean;
+  /** When false the club is never rendered as a link (e.g. inside another clickable element). */
+  linked?: boolean;
 }
 
-export function ClubIdentityInline({ clubId, clubName, natioId, size = 24, nameSx, sx, showName = true }: ClubIdentityInlineProps) {
+export function ClubIdentityInline({ clubId, clubName, natioId, size = 24, nameSx, sx, showName = true, linked = true }: ClubIdentityInlineProps) {
   const location = useLocation();
   const normalizedClubId = String(clubId ?? '').trim();
   const normalizedName = String(clubName ?? '').trim();
@@ -25,7 +27,7 @@ export function ClubIdentityInline({ clubId, clubName, natioId, size = 24, nameS
 
   if (!normalizedClubId && !normalizedName) return null;
 
-  const hasClubLink = Boolean(normalizedClubId);
+  const hasClubLink = linked && Boolean(normalizedClubId);
   const clubHref = hasClubLink ? entityPath('club', normalizedClubId, location.pathname) : undefined;
 
   return (

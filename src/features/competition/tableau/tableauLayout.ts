@@ -10,6 +10,7 @@ export interface PlacedBox {
   x: number
   y: number
   title: string | null
+  titleTourId: number | null
   variant: 'normal' | 'final' | 'third'
 }
 
@@ -25,7 +26,7 @@ export interface TreeLayout {
   height: number
   boxes: PlacedBox[]
   lines: PlacedLine[]
-  titles: { x: number; label: string }[]
+  titles: { x: number; label: string; tourId: number | null }[]
   trophy: { x: number; y: number } | null
 }
 
@@ -61,7 +62,7 @@ function place(slots: Slots, node: TreeNode, level: number, first: number, colOf
 
 function emit(out: TreeLayout, p: Placed, dy: number, parent: { x: number; y: number } | null): void {
   const y = p.y + dy
-  out.boxes.push({ tie: p.node.tie, x: p.x, y, title: null, variant: 'normal' })
+  out.boxes.push({ tie: p.node.tie, x: p.x, y, title: null, titleTourId: null, variant: 'normal' })
   if (parent) {
     const cy = y + BOX_H / 2
     const py = parent.y + BOX_H / 2
@@ -92,6 +93,7 @@ function centeredBracket(stage: TreeStage, startDepth: number | undefined): Tree
   const first = startDepth === undefined ? 0 : Math.max(0, L - startDepth)
   const nside = L - first
   const label = (lv: number): string => stage.rounds[lv]?.nom ?? ''
+  const tourOf = (lv: number): number | null => stage.rounds[lv]?.tourId ?? null
 
   const [left, right] = root.kids
   const lSlots: Slots = { next: 0 }
@@ -105,17 +107,20 @@ function centeredBracket(stage: TreeStage, startDepth: number | undefined): Tree
   const fy = finalY + dy
 
   for (let lv = first; lv < L; lv++) {
-    out.titles.push({ x: (lv - first) * COL_W, label: label(lv) }, { x: (nside + L - lv) * COL_W, label: label(lv) })
+    out.titles.push(
+      { x: (lv - first) * COL_W, label: label(lv), tourId: tourOf(lv) },
+      { x: (nside + L - lv) * COL_W, label: label(lv), tourId: tourOf(lv) },
+    )
   }
 
-  out.boxes.push({ tie: root.tie, x: finalX, y: fy, title: label(L), variant: 'final' })
+  out.boxes.push({ tie: root.tie, x: finalX, y: fy, title: label(L), titleTourId: tourOf(L), variant: 'final' })
   const rootPos = { x: finalX, y: fy }
   for (const p of [pl, pr]) if (p) emit(out, p, dy, rootPos)
 
   let bottom = Math.max(lSlots.next, rSlots.next) * SLOT_H + dy
   if (stage.third) {
     const ty = fy + BOX_H + THIRD_GAP
-    out.boxes.push({ tie: stage.third, x: finalX, y: ty, title: 'Match pour la 3e place', variant: 'third' })
+    out.boxes.push({ tie: stage.third, x: finalX, y: ty, title: 'Match pour la 3e place', titleTourId: stage.third.tourId, variant: 'third' })
     bottom = Math.max(bottom, ty + BOX_H + 10)
   }
   out.trophy = { x: finalX, y: fy - TROPHY_H + 4 }
@@ -134,9 +139,9 @@ function forest(stage: TreeStage): TreeLayout {
     slots.next += 0.35 // breathing space between paths
     return p
   })
-  stage.rounds.forEach((r, lv) => out.titles.push({ x: lv * COL_W, label: r.nom }))
+  stage.rounds.forEach((r, lv) => out.titles.push({ x: lv * COL_W, label: r.nom, tourId: r.tourId }))
   for (const p of placed) {
-    out.boxes.push({ tie: p.node.tie, x: p.x, y: p.y + HEAD, title: null, variant: 'normal' })
+    out.boxes.push({ tie: p.node.tie, x: p.x, y: p.y + HEAD, title: null, titleTourId: null, variant: 'normal' })
     for (const k of p.kids) emit(out, k, HEAD, { x: p.x, y: p.y + HEAD })
   }
   out.width = (L + 1) * COL_W - GAP
