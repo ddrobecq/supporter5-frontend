@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { PaletteMode } from '@mui/material';
 import type {} from '@mui/x-data-grid/themeAugmentation';
+import { frFR as dataGridFrFR } from '@mui/x-data-grid/locales';
 import { fetchTeamThemes } from '../lib/themeApi';
 import { AppearanceContext, type AppearanceMode, type ClassicAppearanceMode, type TeamAppearanceMode, type TeamThemeColors } from './appearanceContext';
 
@@ -218,7 +219,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         },
       },
     },
-  }), [paletteMode, teamTheme, teamTone]);
+  }, dataGridFrFR), [paletteMode, teamTheme, teamTone]);
 
   return (
     <AppearanceContext.Provider value={{ mode, setMode, teamThemes, setTeamTheme: (teamMode, colors) => setTeamThemes((previous) => ({ ...previous, [teamMode]: colors })) }}>
