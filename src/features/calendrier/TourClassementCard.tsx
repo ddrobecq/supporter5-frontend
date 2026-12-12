@@ -214,6 +214,20 @@ export function ClassementClubCell({
   );
 }
 
+/** Competition logo shown before the card title; renders nothing when the competition has no logo. */
+function TitleCompetLogo({ competitionId }: { competitionId: number }) {
+  const { src } = useEntityImage('competition', competitionId);
+  if (!src) return null;
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      sx={{ width: 20, height: 20, objectFit: 'contain', flexShrink: 0 }}
+    />
+  );
+}
+
 export interface TourClassementCardHandle {
   /** Force reload the classement for the current tourId, bypassing the internal cache. */
   refresh: () => void;
@@ -228,6 +242,8 @@ export interface TourClassementCardProps {
   matchForGroup?: ClassementGroupMatch | null;
   /** Card title. A "- chargement..." suffix is appended automatically while (re)loading. */
   title?: string;
+  /** Competition whose logo is shown before the title (ignored when missing or <= 0). */
+  competitionId?: number;
   /** Optional header actions (e.g. buttons to open the competition), rendered on the right of the title. */
   actions?: ReactNode;
   onOpenClub?: (clubId: string, clubName: string) => void;
@@ -236,7 +252,7 @@ export interface TourClassementCardProps {
 }
 
 export const TourClassementCard = forwardRef<TourClassementCardHandle, TourClassementCardProps>(
-  function TourClassementCard({ tourId, publicMode = false, matchForGroup = null, title, actions, onOpenClub, groupSelectable = false }, ref) {
+  function TourClassementCard({ tourId, publicMode = false, matchForGroup = null, title, competitionId, actions, onOpenClub, groupSelectable = false }, ref) {
     const [classementRows, setClassementRows] = useState<TourClassementRow[]>([]);
     const [classementQualifRows, setClassementQualifRows] = useState<TourQualifRow[]>([]);
     const [classementLoading, setClassementLoading] = useState(false);
@@ -573,9 +589,14 @@ export const TourClassementCard = forwardRef<TourClassementCardHandle, TourClass
         <CardContent>
           <Stack spacing={1.25}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {displayedTitle}
-              </Typography>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+                {competitionId !== undefined && Number.isInteger(competitionId) && competitionId > 0 ? (
+                  <TitleCompetLogo competitionId={competitionId} />
+                ) : null}
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {displayedTitle}
+                </Typography>
+              </Stack>
               {showGroupSelector || actions ? (
                 <Stack direction="row" spacing={0.25} sx={showGroupSelector ? { alignItems: 'center' } : undefined}>
                   {showGroupSelector ? (

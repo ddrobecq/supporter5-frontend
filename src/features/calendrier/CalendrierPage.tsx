@@ -178,6 +178,7 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
           publicMode={readOnly}
           matchForGroup={selectedRow}
           title={classementBlockLabel || 'Classement du tour'}
+          competitionId={competitionId > 0 ? competitionId : undefined}
           onOpenClub={openClub}
           actions={
             <>
