@@ -30,7 +30,7 @@ const DEFAULT_ROW_LIMIT = 500;
 
 function readStoredSql(): string {
   try {
-    return window.localStorage.getItem(SQL_STORAGE_KEY) ?? '';
+    return window.sessionStorage.getItem(SQL_STORAGE_KEY) ?? '';
   } catch {
     return '';
   }
@@ -50,7 +50,7 @@ export function MaintenancePage() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(SQL_STORAGE_KEY, sql);
+      window.sessionStorage.setItem(SQL_STORAGE_KEY, sql);
     } catch {
       // Stockage indisponible (mode prive) : la persistance est simplement ignoree.
     }
