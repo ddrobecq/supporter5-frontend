@@ -1,6 +1,7 @@
 import CakeRoundedIcon from '@mui/icons-material/CakeRounded';
 import HeightRoundedIcon from '@mui/icons-material/HeightRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import ScaleRoundedIcon from '@mui/icons-material/ScaleRounded';
 import SportsSoccerRoundedIcon from '@mui/icons-material/SportsSoccerRounded';
 import { Box, Card, CardContent, Stack, Tab, Tabs, Typography } from '@mui/material';
@@ -109,7 +110,9 @@ export function JoueurPublicPage() {
     return () => controller.abort();
   }, [joueurId, reloadKey]);
 
-  const seoName = profile ? resolvePlayerName(profile).title : 'Joueur';
+  const seoName = profile
+    ? normalizeText(profile.SURNOM) || [normalizeText(profile.NOM), normalizeText(profile.PRENOM)].filter(Boolean).join(' ') || 'Joueur'
+    : 'Joueur';
   useSeoMeta(
     profile ? `${seoName} - Statistiques et fiche joueur | Supporter` : 'Fiche joueur | Supporter',
     profile ? `Découvrez la fiche, les statistiques et l'historique de ${seoName}.` : 'Fiche publique d’un joueur de football.',
@@ -177,7 +180,7 @@ export function JoueurPublicPage() {
 
       {tab === 'identite' ? (
         <Card><CardContent><Stack spacing={1.25}>
-          {normalizeText(profile.IDNATIO) ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><NatioFlag idnatio={normalizeText(profile.IDNATIO)} name={countryName} showLocal />Nationalité : <strong>{countryName}</strong></Typography> : null}
+          {normalizeText(profile.IDNATIO) ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PublicRoundedIcon color="primary" titleAccess="Nationalité" /><strong>{countryName}</strong><NatioFlag idnatio={normalizeText(profile.IDNATIO)} name={countryName} showLocal /></Typography> : null}
           {birthDate ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CakeRoundedIcon color="primary" />né le <strong>{displayDate(birthDate)}</strong>{birthCity ? <> à <strong>{birthCity}</strong></> : null}{birthCountryId ? <NatioFlag idnatio={birthCountryId} showLocal /> : null}</Typography> : null}
           {deathDate ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CakeRoundedIcon color="action" />décédé le <strong>{displayDate(deathDate)}</strong></Typography> : null}
           {profile.HAUTEUR ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><HeightRoundedIcon color="primary" />taille : <strong>{normalizeText(profile.HAUTEUR)} cm</strong></Typography> : null}

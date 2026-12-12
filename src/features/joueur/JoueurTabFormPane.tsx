@@ -20,7 +20,8 @@ interface JoueurTabFormPaneProps {
 function resolveJoueurLabel(row: JoueurRow, fallback: string): string {
   const nom = String(row.NOM ?? '').trim().toUpperCase();
   const prenom = String(row.PRENOM ?? '').trim();
-  return [nom, prenom].filter((part) => part.length > 0).join(' ') || fallback;
+  const surnom = String(row.SURNOM ?? '').trim();
+  return surnom || [nom, prenom].filter((part) => part.length > 0).join(' ') || fallback;
 }
 
 export function JoueurTabFormPane({ tabPath, joueurId, active }: JoueurTabFormPaneProps) {

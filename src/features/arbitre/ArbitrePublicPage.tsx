@@ -1,3 +1,4 @@
+import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import SportsIcon from '@mui/icons-material/Sports';
 import { Box, Card, CardContent, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
@@ -99,7 +100,7 @@ export function ArbitrePublicPage() {
               />
               <Stack spacing={0.5} sx={{ alignItems: 'center', textAlign: 'center', minWidth: { sm: 260 } }}>
                 <Typography variant="h3" sx={{ fontWeight: 900, lineHeight: 1.05 }}>{name}</Typography>
-                {natioId ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><NatioFlag idnatio={natioId} name={countryName} showLocal />Nationalité : <strong>{countryName}</strong></Typography> : null}
+                {natioId ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PublicRoundedIcon color="primary" titleAccess="Nationalité" /><strong>{countryName}</strong><NatioFlag idnatio={natioId} name={countryName} showLocal /></Typography> : null}
               </Stack>
             </Stack>
             <Tabs value={tab} onChange={(_event, value: ArbitrePublicTab) => setTab(value)} variant="scrollable" scrollButtons="auto">

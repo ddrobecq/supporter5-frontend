@@ -15,7 +15,8 @@ import { containerButtonResetSx } from '../../../../theme/buttonResetSx';
 import { useDepsChanged } from '../../../../lib/useDepsChanged';
 
 function openJoueurTab(joueur: EquipeTypeJoueur): void {
-  emitTabOpen(`/admin/joueurs/${encodeURIComponent(joueur.IDJOUEUR)}`, joueurLabel(joueur));
+  const label = joueur.SURNOM?.trim() || [joueur.NOM?.trim().toUpperCase(), joueur.PRENOM?.trim()].filter(Boolean).join(' ') || joueur.IDJOUEUR;
+  emitTabOpen(`/admin/joueurs/${encodeURIComponent(joueur.IDJOUEUR)}`, label);
 }
 
 /** Nom complet (prenom + nom) pour l'affichage de l'entraineur. */

@@ -28,7 +28,7 @@ function openStatTab(selection: string, publicMode: boolean): void {
   emitTabOpen(`/admin/statistiques?${selection}`, 'Statistiques');
 }
 
-function openJoueurTab(row: { IDJOUEUR: string; NOM?: string | null; SURNOM?: string | null }, publicMode: boolean, navigate: (path: string) => void): void {
+function openJoueurTab(row: { IDJOUEUR: string; NOM?: string | null; PRENOM?: string | null; SURNOM?: string | null }, publicMode: boolean, navigate: (path: string) => void): void {
   const path = publicMode
     ? entityPathForPublicMode('joueur', row.IDJOUEUR)
     : entityPath('joueur', row.IDJOUEUR, '/admin/home');
@@ -38,7 +38,8 @@ function openJoueurTab(row: { IDJOUEUR: string; NOM?: string | null; SURNOM?: st
     return;
   }
 
-  emitTabOpen(path, pitchPlayerLabel(row));
+  const label = row.SURNOM?.trim() || [row.NOM?.trim().toUpperCase(), row.PRENOM?.trim()].filter(Boolean).join(' ') || row.IDJOUEUR;
+  emitTabOpen(path, label);
 }
 
 function TopList({ title, icon, rows, unit, onOpenMore, publicMode, navigate }: {
