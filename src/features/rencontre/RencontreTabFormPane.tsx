@@ -34,8 +34,9 @@ import type { FeedbackMessage } from '../../components/AppFeedbackSnackbar';
 import { DataGrid } from '@mui/x-data-grid';
 import type { GridColDef } from '@mui/x-data-grid';
 import { DateInputField } from '../../components/DateInputField';
-import { formatDateShort, isoDateOrNull } from '../../components/dateUtils';
+import { addDaysIso, formatDateShort, isoDateOrNull } from '../../components/dateUtils';
 import { useInvalidDateFields } from '../../components/useInvalidDateFields';
+import { getUserRowDateTime } from '../../components/userRowDateTime';
 import { TimeInputField } from '../../components/TimeInputField';
 import { NumberField } from '../../components/NumberField';
 import { useDepsChanged } from '../../lib/useDepsChanged';
@@ -1024,6 +1025,8 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
       field: 'DATE',
       headerName: 'Date',
       width: 100,
+      // Date and hour are shown and sorted in the user's zone.
+      valueGetter: (_value: unknown, row: TourMatchWithNamesRow) => getUserRowDateTime(row).date,
       valueFormatter: (value: unknown) => formatDateShort(value),
     },
     {
@@ -1032,18 +1035,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
       width: 68,
       align: 'center',
       headerAlign: 'center',
-      valueFormatter: (value: unknown) => {
-        const raw = String(value ?? '').trim();
-        if (!raw) return '';
-        // "HHMM" → "HHhMM"
-        if (/^([01]\d|2[0-3])([0-5]\d)$/.test(raw)) return `${raw.slice(0, 2)}h${raw.slice(2, 4)}`;
-        // "HH:MM" or "HH:MM:SS"
-        const m = raw.match(/^([01]\d|2[0-3]):([0-5]\d)/);
-        if (m) return `${m[1]}h${m[2]}`;
-        // "HHhMM" already formatted
-        if (/^([01]\d|2[0-3])h([0-5]\d)/i.test(raw)) return raw.slice(0, 5);
-        return raw;
-      },
+      valueGetter: (_value: unknown, row: TourMatchWithNamesRow) => getUserRowDateTime(row).label,
     },
     {
       field: 'DOMICILE_NOM',
@@ -1231,7 +1223,14 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
             <TimeInputField
               label="Heure"
               value={draft.heure}
-              onChange={(nextValue) => setDraft((prev) => (prev ? { ...prev, heure: nextValue } : prev))}
+              date={draft.date}
+              onChange={(nextValue, { dayShift }) => setDraft((prev) => (prev
+                ? {
+                  ...prev,
+                  heure: nextValue,
+                  date: dayShift !== 0 ? addDaysIso(prev.date, dayShift) || prev.date : prev.date,
+                }
+                : prev))}
             />
 
             <FormControl size="small" sx={{ width: 170, flex: '0 0 auto' }}>

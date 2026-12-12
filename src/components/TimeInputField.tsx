@@ -1,38 +1,38 @@
 /**
  * Canonical component for all time input fields in the app.
  * ALL hour/time fields MUST use this component to centralize future changes
- * (display format, validation, etc.).
+ * (display format, validation, time zones, etc.).
  *
- * Internal format: "HH:MM" (e.g. "14:30")
- * Display format:  "HHhMM" (e.g. "14h30")
+ * Stored value: Europe/Paris wall time "HH:MM" (e.g. "14:30"), or '' when unknown.
+ * The field shows and edits the hour in the browser's time zone ("HHhMM", e.g. "14h30").
+ * An optional zone suffix can be typed after a space ("20h00 EST", "20h00 UTC-5"): a zone list
+ * is suggested, and the conversion to Paris time (or the validation error) is shown in a tooltip
+ * above the field, so its height never changes.
+ * The value is emitted on validation only (Enter or blur), converted to Paris time, with the
+ * shift to apply to the related date when the conversion crosses midnight.
+ * Interaction logic lives in useHeureZoneInput / HeureZoneSuggestions / HeureInputTooltip (shared with grid editors).
  */
 
 import { TextField } from '@mui/material';
+import { useId } from 'react';
 import type { SxProps, TextFieldProps, Theme } from '@mui/material';
-import { useState } from 'react';
-import { useDepsChanged } from '../lib/useDepsChanged';
-
-/** Converts stored "HH:MM" to display "HHhMM". */
-function storageToDisplay(value: string): string {
-  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}h${digits.slice(2)}`;
-}
-
-/** Converts 4 raw digits to clamped "HH:MM", or '' if incomplete. */
-function digitsToStorage(digits: string): string {
-  if (digits.length < 4) return '';
-  const hh = Math.min(23, parseInt(digits.slice(0, 2), 10));
-  const mm = Math.min(59, parseInt(digits.slice(2, 4), 10));
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-}
+import { HeureInputTooltip } from './HeureInputTooltip';
+import { HeureZoneSuggestions } from './HeureZoneSuggestions';
+import { useHeureZoneInput } from './useHeureZoneInput';
+import type { HeureCommitInfo } from './useHeureZoneInput';
 
 export interface TimeInputFieldProps {
   label: string;
-  /** Current value in "HH:MM" format, or empty string. */
+  /** Current value: Paris wall time "HH:MM", or empty string. */
   value: string;
-  /** Called with "HH:MM" when a complete valid time is entered, or '' when cleared. */
-  onChange: (nextValue: string) => void;
+  /** Related Paris date "YYYY-MM-DD"; absent or '' = date-less (hour-only conversion). */
+  date?: string;
+  /**
+   * Called on validation (Enter or blur) with the Paris time "HH:MM" ('' when cleared) and the
+   * number of days to add to the related date (`info.dayShift`, 0 when date-less).
+   * Never called for an invalid entry (the field shows the error instead) nor for an unchanged one.
+   */
+  onChange: (parisTime: string, info: HeureCommitInfo) => void;
   size?: TextFieldProps['size'];
   fullWidth?: boolean;
   disabled?: boolean;
@@ -45,6 +45,7 @@ export interface TimeInputFieldProps {
 export function TimeInputField({
   label,
   value,
+  date,
   onChange,
   size = 'small',
   fullWidth = false,
@@ -54,55 +55,57 @@ export function TimeInputField({
   helperText,
   sx,
 }: TimeInputFieldProps) {
-  const [display, setDisplay] = useState(() => storageToDisplay(value));
-
-  // Sync when value changes externally (e.g. reset/reload), while rendering
-  const valueChanged = useDepsChanged([value]);
-  if (valueChanged) {
-    setDisplay(storageToDisplay(value));
-  }
-
-  // On AZERTY, unshifted Digit keys produce non-digit chars (e.g. "&" for "1").
-  // Remap them to their digit via execCommand so onChange handles the rest normally.
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
-        && /^Digit\d$/.test(e.code) && !/^\d$/.test(e.key)) {
-      e.preventDefault();
-      document.execCommand('insertText', false, e.code.slice(-1));
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-
-    if (digits.length === 4) {
-      // Clamp and immediately show the corrected value (e.g. "2599" → "23h59")
-      const storage = digitsToStorage(digits);
-      const clamped = storage.replace(/\D/g, '');
-      setDisplay(`${clamped.slice(0, 2)}h${clamped.slice(2)}`);
-      onChange(storage);
-    } else {
-      setDisplay(digits.length <= 2 ? digits : `${digits.slice(0, 2)}h${digits.slice(2)}`);
-      if (digits.length === 0) onChange('');
-    }
-  };
+  const heure = useHeureZoneInput({ value, date, onCommit: onChange });
+  const { inputRef } = heure;
+  // Read lazily by the Popper (never during render); the list only opens while the input is focused.
+  const getInputElement = (): HTMLElement => inputRef.current ?? document.body;
+  const fieldId = useId();
+  const tooltipId = `${fieldId}-tooltip`;
+  const tooltipOpen = (heure.error ?? heure.preview) !== '';
+  // TextField only links its helper text when given an id; keep that link next to the tooltip's.
+  const describedBy =
+    [tooltipOpen ? tooltipId : null, helperText ? `${fieldId}-helper-text` : null].filter(Boolean).join(' ') ||
+    undefined;
 
   return (
-    <TextField
-      label={label}
-      value={display}
-      onChange={handleChange}
-      onKeyDown={handleKeyDown}
-      size={size}
-      fullWidth={fullWidth}
-      disabled={disabled}
-      required={required}
-      error={error}
-      helperText={helperText}
-      placeholder="HHhMM"
-      slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-      sx={{ width: '6.5rem', flexShrink: 0, ...sx }}
-    />
+    <>
+      <HeureInputTooltip id={tooltipId} errorText={heure.error} preview={heure.preview}>
+        <TextField
+          id={fieldId}
+          inputRef={heure.inputRef}
+          label={label}
+          value={heure.text}
+          onChange={heure.handleChange}
+          onKeyDown={(event) => {
+            if (heure.handleKeyDown(event)) return;
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.stopPropagation();
+              heure.commit();
+            }
+          }}
+          onBlur={() => {
+            heure.commit();
+          }}
+          size={size}
+          fullWidth={fullWidth}
+          disabled={disabled}
+          required={required}
+          error={error || heure.error !== null}
+          helperText={helperText}
+          placeholder="HHhMM"
+          slotProps={{
+            htmlInput: {
+              inputMode: 'numeric',
+              autoComplete: 'off',
+              'aria-describedby': describedBy,
+              ...heure.inputAria,
+            },
+          }}
+          sx={{ width: '8.5rem', flexShrink: 0, ...sx }}
+        />
+      </HeureInputTooltip>
+      <HeureZoneSuggestions anchorEl={getInputElement} suggestions={heure.suggestions} />
+    </>
   );
 }
-

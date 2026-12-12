@@ -32,6 +32,8 @@ export async function updateCalendarScore(
 
 interface UpdateHeurePayload {
   HEURE: string;
+  /** Shifted date when the hour was typed in another zone across midnight. */
+  DATE?: string;
 }
 
 export async function updateCalendarHeure(
@@ -43,6 +45,8 @@ export async function updateCalendarHeure(
 
 interface UpdateDatePayload {
   DATE: string;
+  /** Paris hour, sent only when moving the date changes it (DST offset differing between zones). */
+  HEURE?: string;
 }
 
 export async function updateCalendarDate(

@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DateInputField } from '../../components/DateInputField';
-import { isoDateOrNull } from '../../components/dateUtils';
+import { addDaysIso, isoDateOrNull } from '../../components/dateUtils';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { useInvalidDateFields } from '../../components/useInvalidDateFields';
 import { NumberField } from '../../components/NumberField';
@@ -1040,8 +1040,13 @@ export function TourWizardDialog({
                     <TimeInputField
                       label="Heure du tirage au sort"
                       value={draft.heureTirage}
-                      onChange={(nextHeure) => {
-                        setDraft((prev) => ({ ...prev, heureTirage: nextHeure }));
+                      date={draft.dateTirage}
+                      onChange={(nextHeure, { dayShift }) => {
+                        setDraft((prev) => ({
+                          ...prev,
+                          heureTirage: nextHeure,
+                          dateTirage: dayShift !== 0 ? addDaysIso(prev.dateTirage, dayShift) || prev.dateTirage : prev.dateTirage,
+                        }));
                         setErrors((prev) => ({ ...prev, heureTirage: '' }));
                       }}
                       disabled={draft.selectionMode !== 'tirage'}

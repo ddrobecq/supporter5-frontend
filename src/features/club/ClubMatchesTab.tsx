@@ -6,6 +6,7 @@ import { formatDateShort } from '../../components/dateUtils';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns, type MatchGridBaseRow } from '../../components/matchGridColumns';
 import { ClubSelectField } from '../../components/ClubSelectField';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { entityPath } from '../../lib/entityNavigation';
 import { ClubMatchStatsPanel } from './ClubMatchStats';
 import type { ClubMatchRow } from './types';
@@ -60,7 +61,13 @@ export function ClubMatchesTab({
 
   const matchColumns = useMemo<GridColDef<ClubMatchRow>[]>(() => {
     const columns = buildMatchGridColumns<ClubMatchRow>({
-      date: { enabled: true, width: 110, sortable: true, renderCell: (row) => formatDateShort(row.DATE) },
+      date: {
+        enabled: true,
+        width: 110,
+        sortable: true,
+        renderCell: (row) => formatDateShort(getUserRowDateTime(row).date),
+        sortComparator: compareUserRowDateTime,
+      },
       circ: {
         enabled: true,
         width: 260,

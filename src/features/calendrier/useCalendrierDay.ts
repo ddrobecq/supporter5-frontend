@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { fetchCalendarByDate } from './calendrierApi';
 import { CALENDRIER_DATE_STORAGE_KEY, getInitialCalendrierDate } from './calendrierUtils';
+import { getParisDatesForUserDay, selectUserDayRows } from './calendrierUserDay';
 import type { CalendrierRow } from './types';
 
 /**
@@ -25,8 +26,9 @@ export function useCalendrierDay() {
   useEffect(() => {
     const controller = new AbortController();
 
-    void fetchCalendarByDate(date, controller.signal)
-      .then((data) => setRows(data))
+    // The selected date is a user-zone date: load the Paris days it may span (only `date` for a Paris user).
+    void Promise.all(getParisDatesForUserDay(date).map((parisDate) => fetchCalendarByDate(parisDate, controller.signal)))
+      .then((pages) => setRows(selectUserDayRows(pages, date)))
       .catch((err: unknown) => {
         if ((err as { code?: string })?.code === 'ERR_CANCELED') return;
         setError('Impossible de charger le calendrier.');

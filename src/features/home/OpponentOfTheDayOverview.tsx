@@ -4,8 +4,9 @@ import { Box, Link, Paper, Stack, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEntityImage } from '../../lib/useEntityImage';
-import { formatHeureDisplay } from '../../components/heureUtils';
+import { formatUserHeure } from '../../components/heureTimeZone';
 import { formatDateShort, isSameDay, parseDbDate } from '../../components/dateUtils';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { entityPath, entityPathForPublicMode } from '../../lib/entityNavigation';
 import { fetchClubMatches } from '../club/clubApi';
 import { ClubMatchStatsPanel } from '../club/ClubMatchStats';
@@ -17,7 +18,7 @@ import { emitTabOpen } from '../../lib/useTabMetaEvents';
 function isTodayMatch(row: ClubMatchRow, now: Date): boolean {
   const etat = Number(row.ETAT);
   if (etat === MatchEtat.NonJoueeAnnulee || etat === MatchEtat.Programmee) return false;
-  const date = parseDbDate(row.DATE);
+  const date = parseDbDate(getUserRowDateTime(row).date);
   return Boolean(date && isSameDay(date, now));
 }
 
@@ -27,10 +28,6 @@ function formatMatchScore(row: ClubMatchRow): string {
     return `${row.TABDOM} ${row.BUTDOM}-${row.BUTEXT} ${row.TABEXT}`;
   }
   return `${row.BUTDOM}-${row.BUTEXT}`;
-}
-
-function matchDateValue(row: ClubMatchRow): number {
-  return parseDbDate(row.DATE)?.getTime() ?? 0;
 }
 
 function ClubCrest({ clubId, size = 40 }: { clubId: string; size?: number }) {
@@ -113,7 +110,7 @@ function ConfrontationRow({ row, publicMode, navigate }: { row: ClubMatchRow; pu
         }}
       >
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-          {formatDateShort(row.DATE)}
+          {formatDateShort(getUserRowDateTime(row).date)}
         </Typography>
         <ClubCrest clubId={row.DOMICILE} size={20} />
         <Typography variant="body2" sx={{ fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>
@@ -179,14 +176,14 @@ export function OpponentOfTheDayOverview({ clubId, publicMode = false }: { clubI
     if (!todayMatch) return [];
     return headToHeadMatches
       .filter((row) => isMatchPlayed(row.ETAT) && row.RECLEUNIK !== todayMatch.RECLEUNIK)
-      .sort((a, b) => matchDateValue(b) - matchDateValue(a))
+      .sort((a, b) => compareUserRowDateTime(b, a))
       .slice(0, 4);
   }, [headToHeadMatches, todayMatch]);
 
   if (!loaded || !todayMatch || !opponent) return null;
 
   const played = isMatchPlayed(todayMatch.ETAT);
-  const infoParts = [formatHeureDisplay(todayMatch.HEURE), todayMatch.TERRAIN_NOM].filter(Boolean);
+  const infoParts = [formatUserHeure({ date: todayMatch.DATE, time: todayMatch.HEURE }).label, todayMatch.TERRAIN_NOM].filter(Boolean);
 
   return (
     <Paper

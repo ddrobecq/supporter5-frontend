@@ -29,6 +29,7 @@ import { EntityDataGrid } from '../../components/EntityDataGrid';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { formatDateShort } from '../../components/dateUtils';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { emitTabOpen } from '../../lib/useTabMetaEvents';
 import { TabSaveSettleContext, useTabFormPaneBridge } from '../../lib/useTabFormPaneBridge';
@@ -249,11 +250,10 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
       };
     });
 
+    // Sorted as displayed: user-zone date then hour.
     return resolvedRows.sort((a, b) => {
-      const dateCmp = String(a.DATE ?? '').localeCompare(String(b.DATE ?? ''));
-      if (dateCmp !== 0) return dateCmp;
-      const heureCmp = String(a.HEURE ?? '').localeCompare(String(b.HEURE ?? ''));
-      if (heureCmp !== 0) return heureCmp;
+      const dateTimeCmp = compareUserRowDateTime(a, b);
+      if (dateTimeCmp !== 0) return dateTimeCmp;
       return Number(a.RECLEUNIK) - Number(b.RECLEUNIK);
     });
   }, [resolveProgrammedParticipantName, tourMatchRows, tourParticipants]);
@@ -388,7 +388,6 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
     editingDateRowId,
     dateDraft,
     editingHeureRowId,
-    heureDraftDigits,
     editingScoreRowId,
     scoreDraft,
     handlers: matchGridHandlers,
@@ -442,16 +441,14 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
               matchGridHandlers.startDateEdit(item);
             }}
           >
-            {formatDateShort(item.DATE)}
+            {formatDateShort(getUserRowDateTime(item).date)}
           </Box>
         );
       },
     },
     heure: {
       editingRowId: editingHeureRowId,
-      draftDigits: heureDraftDigits,
       onStartEdit: matchGridHandlers.startHeureEdit,
-      onDraftChange: (item, digits) => matchGridHandlers.updateHeureDraft(item.RECLEUNIK, digits),
       onCommit: matchGridHandlers.commitHeureEdit,
       onCancel: matchGridHandlers.cancelHeureEdit,
       onMoveVertical: matchGridHandlers.moveHeureEditToAdjacentRow,
@@ -483,7 +480,6 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
     editingScoreRowId,
     editingStatusRowId,
     handleOpenClub,
-    heureDraftDigits,
     matchGridHandlers,
     scoreDraft,
     statusDraft,

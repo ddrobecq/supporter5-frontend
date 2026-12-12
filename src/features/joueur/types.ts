@@ -94,6 +94,8 @@ export interface JoueurMatchEvent {
 export interface JoueurMatchRow {
   RECLEUNIK: number;
   DATE: string;
+  /** Paris wall time 'HH:MM'; '' when unknown. */
+  HEURE: string;
   DOMICILE: string;
   EXTERIEUR: string;
   DOMICILE_NOM: string;

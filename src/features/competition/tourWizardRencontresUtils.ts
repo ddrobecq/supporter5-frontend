@@ -1,18 +1,11 @@
-import { parseStrictHeure } from '../../components/heureUtils';
+import { getUserRowDateTime } from '../../components/userRowDateTime';
 import type { TourMatchRow, TourParticipantRow } from './types';
 
-export function formatHeureDisplay(value: unknown): string {
-  const dbHeure = parseStrictHeure(String(value ?? ''));
-  if (!dbHeure) {
-    return String(value ?? '').trim();
-  }
-  return `${dbHeure.slice(0, 2)}h${dbHeure.slice(3, 5)}`;
-}
-
+/** Order of the rows as displayed: user-zone date then hour (a converted hour may cross midnight). */
 export function compareDateHeure(a: TourMatchRow, b: TourMatchRow): number {
-  const left = `${String(a.DATE ?? '')} ${String(a.HEURE ?? '')}`;
-  const right = `${String(b.DATE ?? '')} ${String(b.HEURE ?? '')}`;
-  return left.localeCompare(right, 'fr', { sensitivity: 'base' });
+  const left = getUserRowDateTime(a);
+  const right = getUserRowDateTime(b);
+  return `${left.date} ${left.time}`.localeCompare(`${right.date} ${right.time}`, 'fr', { sensitivity: 'base' });
 }
 
 export function normalizeCircId(value: unknown): string {

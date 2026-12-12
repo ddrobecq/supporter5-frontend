@@ -7,6 +7,8 @@ import type { ScoreDraft } from '../features/calendrier/ScoreCell';
 import { ScoreCell } from '../features/calendrier/ScoreCell';
 import { StatusCell } from '../features/calendrier/StatusCell';
 import { HeureCell } from '../features/calendrier/HeureCell';
+import { formatUserHeure } from './heureTimeZone';
+import type { HeureGridEditResult } from './HeureGridEditorCell';
 import type { CalendrierRow } from '../features/calendrier/types';
 import { getMatchStatusLabel, MatchEtat } from '../lib/matchStatus';
 
@@ -51,13 +53,11 @@ type StatusColumnConfig<R extends MatchGridBaseRow> = EditableStatusColumnConfig
 interface EditableHeureColumnConfig<R extends MatchGridBaseRow> {
   mode?: 'editable';
   editingRowId: GridRowId | null;
-  draftDigits: string;
   onStartEdit: (row: R) => void;
-  onDraftChange: (row: R, nextDigits: string) => void;
-  onCommit: (row: R) => Promise<unknown> | void;
+  onCommit: (row: R, edit: HeureGridEditResult) => Promise<unknown> | void;
   onCancel: (row: R) => void;
-  onMoveVertical: (row: R, direction: 'up' | 'down') => Promise<unknown> | void;
-  onTabOut?: (row: R, direction: 'next' | 'prev') => void;
+  onMoveVertical: (row: R, direction: 'up' | 'down', edit: HeureGridEditResult) => Promise<unknown> | void;
+  onTabOut?: (row: R, direction: 'next' | 'prev', edit: HeureGridEditResult) => void;
   sortable?: boolean;
 }
 
@@ -114,7 +114,14 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
     status?: StatusColumnConfig<R>;
     heure?: HeureColumnConfig<R>;
     score: ScoreColumnConfig<R>;
-    date?: { enabled: boolean; width?: number; sortable?: boolean; renderCell: (row: R) => ReactNode };
+    date?: {
+      enabled: boolean;
+      width?: number;
+      sortable?: boolean;
+      renderCell: (row: R) => ReactNode;
+      /** Row order used when the column is sorted (default: raw DATE value). */
+      sortComparator?: (left: R, right: R) => number;
+    };
     circ?: CircColumnConfig;
     domicileHeaderName?: string;
     exterieurHeaderName?: string;
@@ -165,6 +172,12 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       maxWidth: width,
       sortable: options.date.sortable ?? false,
       renderCell: (params) => options.date!.renderCell(params.row),
+      ...(options.date.sortComparator ? {
+        sortComparator: (_left, _right, leftParams, rightParams) => options.date!.sortComparator!(
+          leftParams.api.getRow(leftParams.id) as R,
+          rightParams.api.getRow(rightParams.id) as R,
+        ),
+      } : {}),
     });
   }
 
@@ -181,20 +194,19 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       renderCell: (params) => {
         const row = params.row;
         if (options.heure!.mode === 'readonly') {
-          return <Box sx={{ width: '100%', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{String(row.HEURE ?? '').replace(/^(\d{2})(\d{2})$/, '$1:$2')}</Box>;
+          return <Box sx={{ width: '100%', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{formatUserHeure({ date: row.DATE, time: row.HEURE }).label}</Box>;
         }
         const editableHeure = options.heure as EditableHeureColumnConfig<R>;
         return (
           <HeureCell
             value={row.HEURE}
+            date={row.DATE}
             isEditing={String(editableHeure.editingRowId) === String(row.RECLEUNIK)}
-            draftDigits={editableHeure.draftDigits}
             onStartEdit={() => editableHeure.onStartEdit(row)}
-            onDraftChange={(digits) => editableHeure.onDraftChange(row, digits)}
-            onCommit={() => editableHeure.onCommit(row)}
+            onCommit={(edit) => editableHeure.onCommit(row, edit)}
             onCancel={() => editableHeure.onCancel(row)}
-            onMoveVertical={(direction) => editableHeure.onMoveVertical(row, direction)}
-            onTabOut={(direction) => editableHeure.onTabOut?.(row, direction)}
+            onMoveVertical={(direction, edit) => editableHeure.onMoveVertical(row, direction, edit)}
+            onTabOut={(direction, edit) => editableHeure.onTabOut?.(row, direction, edit)}
           />
         );
       },

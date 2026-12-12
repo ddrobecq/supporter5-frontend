@@ -24,7 +24,11 @@ export interface TourDraft {
   nbMatch: number;
 }
 
-export function toDisplayTime(value: string | null | undefined): string {
+/**
+ * DB hour -> draft hour, both Paris wall time 'HH:MM' ('' when unknown). No zone conversion here:
+ * TimeInputField shows the Paris value in the user's zone and converts the user's entry back to Paris.
+ */
+export function toDraftTime(value: string | null | undefined): string {
   const text = String(value ?? '').trim();
   if (!text) return '';
   const match = text.match(/^(\d{2}):(\d{2})/);
@@ -88,11 +92,11 @@ export function createDraftFromDetail(source: CompetitionTourDetailRow): TourDra
     final: isFinal,
     selectionMode: hasTirageValues ? 'tirage' : 'programmation',
     dateTirage: source.TU_DATETIRAGE ?? '',
-    heureTirage: toDisplayTime(source.TU_HEURETIRAGE as string | null | undefined),
+    heureTirage: toDraftTime(source.TU_HEURETIRAGE as string | null | undefined),
     dateDebut: source.DATE_DEBUT ?? '',
     dateFin: source.DATE_FIN ?? '',
     datesFromRencontres: Number(source.HAS_RENCONTRES_DATEES ?? 0) === 1,
-    heureMatches: toDisplayTime(source.TUHEURE as string | null | undefined),
+    heureMatches: toDraftTime(source.TUHEURE as string | null | undefined),
     ordre: Number(source.TU_ORDRE ?? 1) || 1,
     nbEquipe: Number(source.NB_EQUIPE ?? 0) || 0,
     nbGroupe: Number(source.NB_GROUPE ?? 0) || 0,

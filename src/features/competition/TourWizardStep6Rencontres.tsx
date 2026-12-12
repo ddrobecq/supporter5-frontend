@@ -26,16 +26,11 @@ import { ClubCell } from '../../components/ClubCell';
 import { DateGridEditor } from '../../components/DateGridEditor';
 import { EntitySearchBar } from '../../components/EntitySearchBar';
 import { foldForSearch } from '../../lib/text';
-import { formatDateShort, INVALID_DATE_MESSAGE, todayIso, toIsoDate } from '../../components/dateUtils';
+import { addDaysIso, formatDateShort, INVALID_DATE_MESSAGE, todayIso, toIsoDate } from '../../components/dateUtils';
 import { HeureGridEditorCell } from '../../components/HeureGridEditorCell';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { toErrorMessage } from '../../components/useEntityPage';
-import {
-  heureDigitsToApiValue,
-  normalizeHeureDigits,
-  parseStrictHeure,
-  sanitizeHeureDigits,
-} from '../../components/heureUtils';
+import { parseStrictHeure } from '../../components/heureUtils';
 import {
   fetchCircByTourType,
 } from './competitionApi';
@@ -53,9 +48,10 @@ import {
   type RencontresGridModelRow,
 } from './tourWizardRencontresModel';
 import { wizardGridBoxSx, wizardGridFillSx } from './tourWizardLayout';
+import { formatUserHeure } from '../../components/heureTimeZone';
+import { getUserRowDateTime, resolveUserDateEdit } from '../../components/userRowDateTime';
 import {
   compareDateHeure,
-  formatHeureDisplay,
   getParticipantIdentityKey,
   normalizeCircId,
 } from './tourWizardRencontresUtils';
@@ -84,24 +80,24 @@ interface TourWizardStep6RencontresProps {
   onError?: (message: string) => void;
 }
 
-function TourWizardHeureEditCell({ params }: { params: GridRenderEditCellParams<RencontresGridModelRow, unknown> }) {
-  const [digits, setDigits] = useState<string>(() => sanitizeHeureDigits(normalizeHeureDigits(params.value ?? '')));
+interface TourWizardHeureEditCellProps {
+  params: GridRenderEditCellParams<RencontresGridModelRow, unknown>;
+  /** Records the date shift to apply with this hour (consumed by processRowUpdate); 0 = none. */
+  onDayShift: (rowId: GridRowId, dayShift: number) => void;
+}
 
-  const commitIfValid = async () => {
-    const nextValue = heureDigitsToApiValue(digits);
-    if (!nextValue) {
-      return;
-    }
-
-    await params.api.setEditCellValue({ id: params.id, field: params.field, value: nextValue });
-    params.api.stopCellEditMode({ id: params.id, field: params.field });
-  };
-
+function TourWizardHeureEditCell({ params, onDayShift }: TourWizardHeureEditCellProps) {
   return (
     <HeureGridEditorCell
-      digits={digits}
-      onDigitsChange={setDigits}
-      onCommit={commitIfValid}
+      value={params.value}
+      date={params.row.DATE}
+      onCommit={async (edit) => {
+        onDayShift(params.id, edit?.dayShift ?? 0);
+        if (edit) {
+          await params.api.setEditCellValue({ id: params.id, field: params.field, value: edit.parisTime });
+        }
+        params.api.stopCellEditMode({ id: params.id, field: params.field });
+      }}
       onCancel={() => {
         params.api.stopCellEditMode({ id: params.id, field: params.field, ignoreModifications: true });
       }}
@@ -158,6 +154,8 @@ export function TourWizardStep6Rencontres({
   const [selectedRencontre, setSelectedRencontre] = useState<GridRowId[]>([]);
   const rencontresApiRef = useGridApiRef();
   const lastAddedRencontreIdRef = useRef<number | null>(null);
+  // Date shift validated with an hour edit (typed in another zone across midnight), applied by persistRencontreRowUpdate.
+  const pendingHeureDayShiftRef = useRef<Map<number, number>>(new Map());
   const [pending, setPending] = useState<PendingRencontreModel | null>(null);
   const [loading, setLoading] = useState(false);
   const [retourConfirmOpen, setRetourConfirmOpen] = useState(false);
@@ -467,6 +465,16 @@ export function TourWizardStep6Rencontres({
         minWidth: 96,
         maxWidth: 96,
         editable: true,
+        // Displayed, sorted and edited as the user-zone date; written back as the Paris DATE (+ HEURE on a DST offset change).
+        valueGetter: (_value, row) => getUserRowDateTime(row).date,
+        valueSetter: (value, row) => {
+          const userDate = toIsoDate(value);
+          if (!userDate) return { ...row, DATE: String(value ?? '') };
+          const parisEdit = resolveUserDateEdit({ date: row.DATE, time: row.HEURE }, userDate);
+          return parisEdit.timeChanged
+            ? { ...row, DATE: parisEdit.date, HEURE: parisEdit.time }
+            : { ...row, DATE: parisEdit.date };
+        },
         valueFormatter: (value) => formatDateShort(value),
         renderEditCell: (params: GridRenderEditCellParams<RencontresGridModelRow, unknown>) => (
           <DateGridEditor
@@ -491,9 +499,17 @@ export function TourWizardStep6Rencontres({
         minWidth: 74,
         maxWidth: 74,
         editable: true,
-        valueFormatter: (value) => formatHeureDisplay(value),
+        valueFormatter: (value, row) => formatUserHeure({ date: row.DATE, time: value }).label,
+        // Sorted as displayed (user-zone hour); the cell value stays the Paris hour for the editor.
+        sortComparator: (_v1, _v2, cellParams1, cellParams2) => getUserRowDateTime(cellParams1.api.getRow(cellParams1.id))
+          .time.localeCompare(getUserRowDateTime(cellParams2.api.getRow(cellParams2.id)).time),
         renderEditCell: (params: GridRenderEditCellParams<RencontresGridModelRow, unknown>) => (
-          <TourWizardHeureEditCell params={params} />
+          <TourWizardHeureEditCell
+            params={params}
+            onDayShift={(rowId, dayShift) => {
+              pendingHeureDayShiftRef.current.set(Number(rowId), dayShift);
+            }}
+          />
         ),
       },
       {
@@ -542,11 +558,13 @@ export function TourWizardStep6Rencontres({
     oldRow: RencontresGridModelRow,
   ): RencontresGridModelRow => {
     const id = Number(newRow.RECLEUNIK ?? 0);
+    const heureDayShift = pendingHeureDayShiftRef.current.get(id) ?? 0;
+    pendingHeureDayShiftRef.current.delete(id);
     if (!Number.isInteger(id) || id === 0) {
       return oldRow;
     }
 
-    const nextDate = toIsoDate(newRow.DATE);
+    const nextDate = heureDayShift !== 0 ? addDaysIso(toIsoDate(newRow.DATE), heureDayShift) : toIsoDate(newRow.DATE);
     const rawHeure = String(newRow.HEURE ?? '').trim();
     const nextHeure = rawHeure ? parseStrictHeure(rawHeure) : null;
 

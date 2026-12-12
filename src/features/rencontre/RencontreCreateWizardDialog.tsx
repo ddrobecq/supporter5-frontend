@@ -15,8 +15,10 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { ClubSelectField } from '../../components/ClubSelectField';
 import { DateInputField } from '../../components/DateInputField';
-import { INVALID_DATE_MESSAGE, todayIso, toIsoDate } from '../../components/dateUtils';
+import { addDaysIso, INVALID_DATE_MESSAGE, todayIso, toIsoDate } from '../../components/dateUtils';
 import { useInvalidDateFields } from '../../components/useInvalidDateFields';
+import { fromUserInput } from '../../components/heureTimeZone';
+import type { WallDateTime } from '../../components/heureTimeZone';
 import { TimeInputField } from '../../components/TimeInputField';
 import { toErrorMessage } from '../../components/useEntityPage';
 import { isAbortError } from '../../lib/httpErrors';
@@ -57,9 +59,10 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-function nowDisplayTime(): string {
+/** Current date and time as stored in the DB (Paris wall time), from the user's local clock. */
+function nowParisDateTime(): WallDateTime {
   const now = new Date();
-  return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  return fromUserInput({ date: todayIso(), time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}` });
 }
 
 function deriveSeasonFromIsoDate(isoDate: string): string {
@@ -185,8 +188,9 @@ export function RencontreCreateWizardDialog({ open, onClose, onCreated }: Rencon
       setCircOptions([]);
       setTourParticipants([]);
     } else {
-      setDate(todayIso());
-      setHeure(nowDisplayTime());
+      const nowParis = nowParisDateTime();
+      setDate(nowParis.date);
+      setHeure(nowParis.time);
       setOptionsLoading(true);
     }
   }
@@ -560,7 +564,13 @@ export function RencontreCreateWizardDialog({ open, onClose, onCreated }: Rencon
                 <TimeInputField
                   label="Heure"
                   value={heure}
-                  onChange={setHeure}
+                  date={toIsoDate(date)}
+                  onChange={(nextHeure, { dayShift }) => {
+                    setHeure(nextHeure);
+                    if (dayShift !== 0) {
+                      setDate((prev) => addDaysIso(toIsoDate(prev), dayShift) || prev);
+                    }
+                  }}
                 />
                 <FormControl size="small" required>
                   <InputLabel id="rencontre-create-saison-label">Saison</InputLabel>

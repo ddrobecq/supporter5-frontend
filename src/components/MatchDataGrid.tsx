@@ -4,7 +4,7 @@ import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import { Box } from '@mui/material';
 import { DataGrid, type DataGridProps, type GridRowParams, type GridValidRowModel } from '@mui/x-data-grid';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { normalizeHeureDigits } from './heureUtils';
+import { parisWallTimeToDate } from './heureTimeZone';
 import { entityPath } from '../lib/entityNavigation';
 import { useDepsChanged } from '../lib/useDepsChanged';
 import { MatchEtat } from '../lib/matchStatus';
@@ -19,35 +19,9 @@ type StatusAnchor = {
   top: number;
 };
 
+/** Kick-off instant of a match (DB date + hour, Paris wall time); null when either is missing or invalid. */
 function parseMatchDateTime(row: GridValidRowModel): Date | null {
-  const dateValue = String(row.DATE ?? '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
-    return null;
-  }
-
-  const heureDigits = normalizeHeureDigits(String(row.HEURE ?? ''));
-  if (!/^\d{4}$/.test(heureDigits)) {
-    return null;
-  }
-
-  const year = Number(dateValue.slice(0, 4));
-  const month = Number(dateValue.slice(5, 7));
-  const day = Number(dateValue.slice(8, 10));
-  const hours = Number(heureDigits.slice(0, 2));
-  const minutes = Number(heureDigits.slice(2, 4));
-  const candidate = new Date(year, month - 1, day, hours, minutes, 0, 0);
-
-  if (
-    candidate.getFullYear() !== year
-    || candidate.getMonth() !== month - 1
-    || candidate.getDate() !== day
-    || hours > 23
-    || minutes > 59
-  ) {
-    return null;
-  }
-
-  return candidate;
+  return parisWallTimeToDate(row.DATE, row.HEURE);
 }
 
 function getMatchTimingClass(row: GridValidRowModel, now: Date): string {

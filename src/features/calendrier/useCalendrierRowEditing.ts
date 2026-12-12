@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import {
-  heureDigitsToApiValue,
-  isValidHeureDigits,
-  normalizeHeureDigits,
-  sanitizeHeureDigits,
-} from '../../components/heureUtils';
-import { toIsoDate } from '../../components/dateUtils';
+import type { HeureGridEditResult } from '../../components/HeureGridEditorCell';
+import { addDaysIso, toIsoDate } from '../../components/dateUtils';
 import { canEditScore, parseScoreInputValue, scoreToInputValue } from '../../lib/matchStatus';
 import { useLatestHandlers } from '../../lib/useLatestHandlers';
+import { getUserRowDateTime, resolveUserDateEdit } from '../../components/userRowDateTime';
 import { updateCalendarDate, updateCalendarHeure, updateCalendarScore, updateCalendarStatus } from './calendrierApi';
 import { getStatusAfterScoreEdit } from './calendrierUtils';
 import type { ScoreDraft } from './ScoreCell';
@@ -47,7 +43,6 @@ export function useCalendrierRowEditing({
   const [editingStatusRowId, setEditingStatusRowId] = useState<string | number | null>(null);
   const [editingDateRowId, setEditingDateRowId] = useState<string | number | null>(null);
   const [scoreDraft, setScoreDraft] = useState<ScoreDraft>({ tabDom: '', butDom: '', butExt: '', tabExt: '' });
-  const [heureDraftDigits, setHeureDraftDigits] = useState<string>('');
   const [dateDraft, setDateDraft] = useState<string>('');
   const [statusDraft, setStatusDraft] = useState<number>(5);
   const [rowModified, setRowModified] = useState<Record<string, boolean>>({});
@@ -55,7 +50,6 @@ export function useCalendrierRowEditing({
   const savingScoreRowIdRef = useRef<string | number | null>(null);
   const savedIconTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const scoreInitialDraftRef = useRef<ScoreDraft | null>(null);
-  const heureInitialDraftRef = useRef<string>('');
   const statusInitialValueRef = useRef<number | null>(null);
 
   const orderedRowsRef = useRef<CalendrierRow[]>(orderedRows);
@@ -141,16 +135,10 @@ export function useCalendrierRowEditing({
     setEditingDateRowId(null);
     setEditingScoreRowId(null);
     setEditingHeureRowId(row.RECLEUNIK);
-    const initialDigits = sanitizeHeureDigits(normalizeHeureDigits(row.HEURE));
-    heureInitialDraftRef.current = initialDigits;
-    setHeureDraftDigits(initialDigits);
     setRowModifiedFlag(row.RECLEUNIK, false);
   };
 
   const cancelHeureEdit = (row: CalendrierRow): void => {
-    const initialDigits = sanitizeHeureDigits(normalizeHeureDigits(row.HEURE));
-    setHeureDraftDigits(initialDigits);
-    heureInitialDraftRef.current = '';
     setRowModifiedFlag(row.RECLEUNIK, false);
     setEditingHeureRowId((current) => (current === row.RECLEUNIK ? null : current));
   };
@@ -162,11 +150,6 @@ export function useCalendrierRowEditing({
       setRowModifiedFlag(rowId, true);
       return next;
     });
-  };
-
-  const updateHeureDraft = (rowId: string | number, digits: string): void => {
-    setHeureDraftDigits(digits);
-    setRowModifiedFlag(rowId, digits !== heureInitialDraftRef.current);
   };
 
   const startStatusEdit = (row: CalendrierRow): void => {
@@ -233,32 +216,35 @@ export function useCalendrierRowEditing({
     }
   };
 
-  const commitHeureEdit = async (row: CalendrierRow): Promise<boolean> => {
+  /**
+   * Saves a validated hour edit (`edit`: Paris 'HH:MM', '' when cleared, + date shift from the editor; null = unchanged).
+   * A non-zero shift moves the match date in the same update (hour typed in another zone across midnight).
+   */
+  const commitHeureEdit = async (row: CalendrierRow, edit: HeureGridEditResult): Promise<boolean> => {
     const rowId = row.RECLEUNIK;
     if (editingHeureRowId !== rowId) return false;
     if (savingScoreRowIdRef.current === rowId) return false;
-    if (!isValidHeureDigits(heureDraftDigits)) return false;
 
-    if (!(rowModifiedRef.current[String(rowId)] ?? rowModified[String(rowId)] ?? false)) {
+    if (!edit) {
       setEditingHeureRowId((current) => (current === rowId ? null : current));
-      heureInitialDraftRef.current = '';
       return true;
     }
 
-    savingScoreRowIdRef.current = rowId;
-    const heureValue = heureDigitsToApiValue(heureDraftDigits);
-    if (!heureValue) {
-      savingScoreRowIdRef.current = null;
+    const heureValue = edit.parisTime;
+    const currentDate = String(row.DATE ?? '');
+    const shiftedDate = edit.dayShift !== 0 ? addDaysIso(currentDate, edit.dayShift) : '';
+    if (edit.dayShift !== 0 && !shiftedDate) {
       return false;
     }
 
+    savingScoreRowIdRef.current = rowId;
     setRowStatusWithAutoHide(rowId, 'saving');
 
     try {
-      await updateCalendarHeure(rowId, { HEURE: heureValue });
+      await updateCalendarHeure(rowId, shiftedDate ? { HEURE: heureValue, DATE: shiftedDate } : { HEURE: heureValue });
       setRows((prev) => prev.map((item) => (
         item.RECLEUNIK === rowId
-          ? { ...item, HEURE: heureValue }
+          ? { ...item, HEURE: heureValue, DATE: shiftedDate || item.DATE }
           : item
       )));
       setRowStatusWithAutoHide(rowId, 'saved');
@@ -269,7 +255,6 @@ export function useCalendrierRowEditing({
       return false;
     } finally {
       savingScoreRowIdRef.current = null;
-      heureInitialDraftRef.current = '';
       setRowModifiedFlag(rowId, false);
       setEditingHeureRowId((current) => (current === rowId ? null : current));
     }
@@ -281,7 +266,8 @@ export function useCalendrierRowEditing({
     setEditingHeureRowId(null);
     setEditingScoreRowId(null);
     setEditingDateRowId(row.RECLEUNIK);
-    setDateDraft(String(row.DATE ?? ''));
+    // The editor shows the user-zone date (the one displayed in the grid).
+    setDateDraft(getUserRowDateTime(row).date);
   };
 
   const updateDateDraft = (nextValue: string): void => {
@@ -304,20 +290,26 @@ export function useCalendrierRowEditing({
       return false;
     }
 
-    if (isoDate === String(row.DATE ?? '')) {
+    if (isoDate === getUserRowDateTime(row).date) {
       setDateDraft('');
       setEditingDateRowId((current) => (current === rowId ? null : current));
       return true;
     }
 
+    // Typed user-zone date + displayed user-zone hour -> Paris date (and hour if the DST offset differs).
+    const parisEdit = resolveUserDateEdit({ date: row.DATE, time: row.HEURE }, isoDate);
+    const payload = parisEdit.timeChanged
+      ? { DATE: parisEdit.date, HEURE: parisEdit.time }
+      : { DATE: parisEdit.date };
+
     savingScoreRowIdRef.current = rowId;
     setRowStatusWithAutoHide(rowId, 'saving');
 
     try {
-      await updateCalendarDate(rowId, { DATE: isoDate });
+      await updateCalendarDate(rowId, payload);
       setRows((prev) => prev.map((item) => (
         item.RECLEUNIK === rowId
-          ? { ...item, DATE: isoDate }
+          ? { ...item, ...payload }
           : item
       )));
       setRowStatusWithAutoHide(rowId, 'saved');
@@ -333,16 +325,17 @@ export function useCalendrierRowEditing({
     }
   };
 
-  const moveHeureEditToAdjacentRow = async (row: CalendrierRow, direction: 'up' | 'down'): Promise<void> => {
+  const moveHeureEditToAdjacentRow = async (
+    row: CalendrierRow,
+    direction: 'up' | 'down',
+    edit: HeureGridEditResult,
+  ): Promise<void> => {
     const currentIndex = orderedRows.findIndex((item) => item.RECLEUNIK === row.RECLEUNIK);
     if (currentIndex < 0) {
       return;
     }
-    if (!isValidHeureDigits(heureDraftDigits)) {
-      return;
-    }
 
-    await commitHeureEdit(row);
+    await commitHeureEdit(row, edit);
 
     const nextIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
     if (nextIndex < 0 || nextIndex >= orderedRows.length) {
@@ -502,9 +495,9 @@ export function useCalendrierRowEditing({
     openFieldForRowId(rowId, 'status');
   };
 
-  const handleHeureTabOut = async (row: CalendrierRow, direction: 'next' | 'prev') => {
+  const handleHeureTabOut = async (row: CalendrierRow, direction: 'next' | 'prev', edit: HeureGridEditResult) => {
     const rowId = row.RECLEUNIK;
-    const committed = await commitHeureEdit(row);
+    const committed = await commitHeureEdit(row, edit);
     if (!committed) {
       return;
     }
@@ -544,7 +537,6 @@ export function useCalendrierRowEditing({
     cancelDateEdit,
     handleDateTabOut,
     startHeureEdit,
-    updateHeureDraft,
     commitHeureEdit,
     cancelHeureEdit,
     moveHeureEditToAdjacentRow,
@@ -565,7 +557,6 @@ export function useCalendrierRowEditing({
     editingDateRowId,
     dateDraft,
     editingHeureRowId,
-    heureDraftDigits,
     editingScoreRowId,
     scoreDraft,
     handlers,

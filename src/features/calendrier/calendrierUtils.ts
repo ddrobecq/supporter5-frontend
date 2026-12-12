@@ -1,6 +1,7 @@
 import type { GridSortModel } from '@mui/x-data-grid';
 import { toLocalIsoDate } from '../../components/dateUtils';
-import { normalizeHeureDigits } from '../../components/heureUtils';
+import { parisWallTimeToDate } from '../../components/heureTimeZone';
+import { compareUserRowDateTime } from '../../components/userRowDateTime';
 import type { CalendrierRow } from './types';
 
 export const DEFAULT_SORT_MODEL: GridSortModel = [{ field: 'HEURE', sort: 'asc' }];
@@ -36,10 +37,13 @@ export function getSortedRows(rows: CalendrierRow[], sortModel: GridSortModel): 
   }
 
   return [...rows].sort((left, right) => {
-    const cmp = compareValues(
-      left[field as keyof CalendrierRow],
-      right[field as keyof CalendrierRow],
-    );
+    // Hours are sorted as displayed: user-zone date then hour (a converted hour may cross midnight).
+    const cmp = field === 'HEURE'
+      ? compareUserRowDateTime(left, right)
+      : compareValues(
+        left[field as keyof CalendrierRow],
+        right[field as keyof CalendrierRow],
+      );
     if (cmp !== 0) {
       return cmp * multiplier;
     }
@@ -88,27 +92,9 @@ export function buildClassementBlockLabel(row: CalendrierRow | null): string {
   return `${circ} de ${core}`;
 }
 
+/** Instant of a DB date + hour (Paris wall time); null when either is missing or invalid. */
 function parseRowDateTime(dateValue: string, heureValue: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
-    return null;
-  }
-
-  const heureDigits = normalizeHeureDigits(heureValue);
-  if (!/^\d{4}$/.test(heureDigits)) {
-    return null;
-  }
-
-  const year = Number(dateValue.slice(0, 4));
-  const month = Number(dateValue.slice(5, 7));
-  const day = Number(dateValue.slice(8, 10));
-  const hours = Number(heureDigits.slice(0, 2));
-  const minutes = Number(heureDigits.slice(2, 4));
-
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours > 23 || minutes > 59) {
-    return null;
-  }
-
-  return new Date(year, month - 1, day, hours, minutes, 0, 0);
+  return parisWallTimeToDate(dateValue, heureValue);
 }
 
 export function getStatusAfterScoreEdit(row: CalendrierRow): number {

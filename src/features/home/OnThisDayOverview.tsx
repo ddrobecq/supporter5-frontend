@@ -4,7 +4,7 @@ import { Box, Link, Paper, Stack, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEntityImage } from '../../lib/useEntityImage';
-import { formatHeureDisplay } from '../../components/heureUtils';
+import { formatUserHeure } from '../../components/heureTimeZone';
 import { parseDbDate } from '../../components/dateUtils';
 import { entityPath, entityPathForPublicMode } from '../../lib/entityNavigation';
 import { fetchOnThisDayMatch } from '../rencontre/rencontreApi';
@@ -78,11 +78,12 @@ export function OnThisDayOverview({ publicMode = false }: { publicMode?: boolean
 
   if (!loaded || !match) return null;
 
-  const matchDate = parseDbDate(match.DATE);
+  const heure = formatUserHeure({ date: match.DATE, time: match.HEURE });
+  const matchDate = parseDbDate(heure.date);
   const dateLabel = matchDate
     ? matchDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
     : '';
-  const infoParts = [dateLabel, formatHeureDisplay(match.HEURE), match.TERRAIN_NOM].filter(Boolean);
+  const infoParts = [dateLabel, heure.label, match.TERRAIN_NOM].filter(Boolean);
 
   return (
     <Paper

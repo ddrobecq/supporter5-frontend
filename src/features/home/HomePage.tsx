@@ -32,7 +32,7 @@ import type { ClubMatchRow } from '../club/types';
 import { supportedClubStore } from '../system/supportedClubStore';
 import { fetchRencontreDetailById } from '../rencontre/rencontreApi';
 import { useEntityImage } from '../../lib/useEntityImage';
-import { formatHeureDisplay } from '../../components/heureUtils';
+import { formatUserHeure, parisWallTimeToDate } from '../../components/heureTimeZone';
 import { formatDateShort, parseDbDate } from '../../components/dateUtils';
 import { entityPath, entityPathForPublicMode } from '../../lib/entityNavigation';
 import type { HomePageOutletContext, RecentEntityKind, RecentOpenedRecord } from './types';
@@ -201,11 +201,9 @@ function MatchRecentRecordAvatar({ record }: { record: RecentOpenedRecord }) {
 function matchTimeValue(row: ClubMatchRow): number {
   const date = parseDbDate(row.DATE);
   if (!date) return Number.MAX_SAFE_INTEGER;
-  const digits = String(row.HEURE ?? '').replace(/\D/g, '');
-  const hours = Number(digits.slice(0, 2) || 0);
-  const minutes = Number(digits.slice(2, 4) || 0);
-  date.setHours(hours, minutes, 0, 0);
-  return date.getTime();
+  // Unknown hour: Paris midnight of the match day.
+  const instant = parisWallTimeToDate(row.DATE, String(row.HEURE ?? '').trim() || '00:00');
+  return (instant ?? date).getTime();
 }
 
 function isPlayedMatch(row: ClubMatchRow, now: Date): boolean {
@@ -233,6 +231,7 @@ function ClubCalendarMatchCard({ row, isClosest, publicMode }: { row: ClubMatchR
   const { src: exterieurLogo } = useEntityImage('club', row.EXTERIEUR);
   const { src: competitionLogo } = useEntityImage('competition', row.COCLEUNIK);
   const played = isPlayedMatch(row, new Date());
+  const heure = formatUserHeure({ date: row.DATE, time: row.HEURE });
   const circumstanceLabel = [String(row.CIRC ?? '').trim(), String(row.TOUR_NOM ?? '').trim()]
     .filter(Boolean)
     .join(' de ');
@@ -259,7 +258,7 @@ function ClubCalendarMatchCard({ row, isClosest, publicMode }: { row: ClubMatchR
       <Stack spacing={0.7}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-            {formatDateShort(row.DATE)}
+            {formatDateShort(heure.date)}
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
             {competitionLogo ? <Box component="img" src={competitionLogo} alt="" sx={{ width: 18, height: 18, objectFit: 'contain' }} /> : null}
@@ -289,7 +288,7 @@ function ClubCalendarMatchCard({ row, isClosest, publicMode }: { row: ClubMatchR
         <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
           {played
             ? (row.TERRAIN_NOM || 'Stade non défini')
-            : `${formatHeureDisplay(row.HEURE) + ' · ' || ''}${row.TERRAIN_NOM || 'Stade non défini'}`}
+            : `${heure.label ? `${heure.label} · ` : ''}${row.TERRAIN_NOM || 'Stade non défini'}`}
         </Typography>
       </Stack>
     </Link>

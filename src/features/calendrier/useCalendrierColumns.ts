@@ -23,7 +23,6 @@ export function useCalendrierColumns({
     editingStatusRowId,
     statusDraft,
     editingHeureRowId,
-    heureDraftDigits,
     editingScoreRowId,
     scoreDraft,
     handlers: gridHandlers,
@@ -42,9 +41,7 @@ export function useCalendrierColumns({
     },
     heure: readOnly ? { mode: 'readonly' } : {
       editingRowId: editingHeureRowId,
-      draftDigits: heureDraftDigits,
       onStartEdit: gridHandlers.startHeureEdit,
-      onDraftChange: (row, digits) => gridHandlers.updateHeureDraft(row.RECLEUNIK, digits),
       onCommit: gridHandlers.commitHeureEdit,
       onCancel: gridHandlers.cancelHeureEdit,
       onMoveVertical: gridHandlers.moveHeureEditToAdjacentRow,
@@ -66,5 +63,5 @@ export function useCalendrierColumns({
     isDomicileWinner: (row) => isEliminatoryMatchWinner(row, 'domicile'),
     isExterieurWinner: (row) => isEliminatoryMatchWinner(row, 'exterieur'),
     onClubClick: openClub,
-  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, heureDraftDigits, isEliminatoryMatchWinner, openClub, readOnly, scoreDraft, statusDraft]);
+  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, isEliminatoryMatchWinner, openClub, readOnly, scoreDraft, statusDraft]);
 }

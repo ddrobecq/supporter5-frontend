@@ -12,11 +12,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArbitreIdentityDisplay } from '../../components/ArbitreIdentityDisplay';
 import { formatDateShort } from '../../components/dateUtils';
+import { formatUserHeure } from '../../components/heureTimeZone';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { PitchField, PitchPlayerAvatar, PitchPlayerMarker, PitchSlotShell } from '../../components/PitchField';
 import { PITCH_SLOTS } from '../../components/pitchSlots';
 import { PublicErrorState, PublicLoadingState } from '../../components/PublicPageState';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { StructuredData } from '../../components/StructuredData';
 import { useEntityImage } from '../../lib/useEntityImage';
 import { useSeoMeta } from '../../lib/useSeoMeta';
@@ -41,12 +43,6 @@ function SectionErrorMessage({ label }: { label: string }) {
 }
 
 const REMP_CODES = ['REMP1', 'REMP2', 'REMP3', 'REMP4', 'REMP5', 'REMP6', 'REMP7', 'REMP8', 'REMP9', 'REMP10', 'REMP11'] as const;
-
-function formatTime(value: string | null): string {
-  const text = String(value ?? '').trim();
-  const digits = text.replace(/\D/g, '');
-  return /^\d{4}$/.test(digits) ? `${digits.slice(0, 2)}h${digits.slice(2)}` : text;
-}
 
 function formatScore(detail: RencontreDetailRow): string {
   if (Number(detail.ETAT) === MatchEtat.EnAttente || Number(detail.ETAT) === MatchEtat.Programmee) return '-vs-';
@@ -230,7 +226,7 @@ export function RencontrePublicPage() {
   );
 
   const matchColumns = useMemo<GridColDef<TourMatchWithNamesRow>[]>(() => buildMatchGridColumns<TourMatchWithNamesRow>({
-    date: { enabled: true, width: 110, sortable: true, renderCell: (row) => formatDateShort(row.DATE) },
+    date: { enabled: true, width: 110, sortable: true, renderCell: (row) => formatDateShort(getUserRowDateTime(row).date), sortComparator: compareUserRowDateTime },
     score: { mode: 'readonly' },
     onClubClick: (id) => navigate(entityPathForPublicMode('club', id)),
   }), [navigate]);
@@ -264,7 +260,8 @@ export function RencontrePublicPage() {
   const competitionIcon = competitionLogo.src
     ? <Box component="img" src={competitionLogo.src} alt="" sx={{ width: 24, height: 24, objectFit: 'contain' }} />
     : <EmojiEventsRoundedIcon color="primary" />;
-  const dateLabel = formatDateShort(detail.DATE);
+  const heure = formatUserHeure({ date: detail.DATE, time: detail.HEURE });
+  const dateLabel = formatDateShort(heure.date);
   const dateDisplay = ['Auj.', 'Hier', 'Demain'].includes(dateLabel) ? dateLabel : `le ${dateLabel}`;
   const spectatorsCount = Number(detail.NBSPECT ?? -1);
   const arbitreId = detail.IDARBITRE;
@@ -281,7 +278,7 @@ export function RencontrePublicPage() {
 
     {tab === 'info' ? <Card><CardContent><Stack spacing={1.25}>
       <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{competitionIcon}<strong>{competitionLabel}</strong></Typography>
-      <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CalendarMonthRoundedIcon color="primary" />{dateDisplay} à <strong>{formatTime(detail.HEURE)}</strong></Typography>
+      <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CalendarMonthRoundedIcon color="primary" />{dateDisplay} à <strong>{heure.label}</strong></Typography>
       {detail.TERRAIN_DISPLAY ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><LocationOnRoundedIcon color="primary" />au <strong>{detail.TERRAIN_DISPLAY}</strong></Typography> : null}
       {Number.isFinite(spectatorsCount) && spectatorsCount > 0 ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><GroupsRoundedIcon color="primary" />devant <strong>{formatInteger(detail.NBSPECT)}</strong> spectateurs</Typography> : null}
       {arbitreId ? <Stack component="button" type="button" direction="row" spacing={1} onClick={() => navigate(entityPathForPublicMode('arbitre', arbitreId))} sx={{ alignItems: 'center', alignSelf: 'flex-start', border: 0, p: 0, bgcolor: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}><SportsIcon color="primary" /><Typography>arbitré par</Typography><ArbitreIdentityDisplay arbitreId={arbitreId} inField /></Stack> : null}

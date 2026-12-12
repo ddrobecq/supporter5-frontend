@@ -7,6 +7,7 @@ import { CompetLogoCell } from '../../components/CompetLogoCell';
 import { formatDateShort } from '../../components/dateUtils';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { toErrorMessage } from '../../components/useEntityPage';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { getMatchEventVisual, MatchEventType } from '../rencontre/matchEventTypes';
@@ -72,7 +73,7 @@ export function JoueurMatchesTab({ joueurId, active }: JoueurMatchesTabProps) {
     ...buildMatchGridColumns<JoueurMatchRow>({
       date: {
         enabled: true,
-        renderCell: (row) => formatDateShort(row.DATE),
+        renderCell: (row) => formatDateShort(getUserRowDateTime(row).date),
       },
       score: { mode: 'readonly' },
     }),
@@ -101,10 +102,10 @@ export function JoueurMatchesTab({ joueurId, active }: JoueurMatchesTabProps) {
     },
   ], []);
 
-  // Chronological order (oldest first); ISO dates compare as strings, empty dates go last.
+  // Chronological order in the user zone (oldest first); empty dates go last.
   const sortedMatches = useMemo(() => [...matches].sort((a, b) => {
     if (!a.DATE || !b.DATE) return (a.DATE ? 0 : 1) - (b.DATE ? 0 : 1);
-    return a.DATE.localeCompare(b.DATE);
+    return compareUserRowDateTime(a, b);
   }), [matches]);
 
   useEffect(() => {
