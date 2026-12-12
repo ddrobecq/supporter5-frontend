@@ -1,4 +1,4 @@
-export type PublicEntity = 'club' | 'joueur' | 'competition' | 'rencontre';
+export type PublicEntity = 'club' | 'joueur' | 'arbitre' | 'competition' | 'rencontre';
 
 export function decodeRouteSegment(value: string): string {
   try {
@@ -18,6 +18,7 @@ export function entityPath(entity: PublicEntity, id: string | number, pathname: 
     const publicPrefixes: Record<PublicEntity, string> = {
       club: '/clubs',
       joueur: '/joueurs',
+      arbitre: '/arbitres',
       competition: '/competitions',
       rencontre: '/rencontres',
     };
@@ -27,6 +28,7 @@ export function entityPath(entity: PublicEntity, id: string | number, pathname: 
   const adminPrefixes: Record<PublicEntity, string> = {
     club: '/admin/clubs',
     joueur: '/admin/joueurs',
+    arbitre: '/admin/arbitre',
     competition: '/admin/competitions',
     rencontre: '/admin/rencontres',
   };
@@ -41,6 +43,7 @@ export function publicPathFromAdminPath(path: string): string {
   return path
     .replace(/^\/admin\/clubs\//, '/clubs/')
     .replace(/^\/admin\/joueurs\//, '/joueurs/')
+    .replace(/^\/admin\/arbitre\//, '/arbitres/')
     .replace(/^\/admin\/competitions\//, '/competitions/')
     .replace(/^\/admin\/rencontres\//, '/rencontres/');
 }
@@ -50,6 +53,7 @@ export function adminPathFromPublicPath(path: string): string {
   const adminPath = pathname
     .replace(/^\/clubs\//, '/admin/clubs/')
     .replace(/^\/joueurs\//, '/admin/joueurs/')
+    .replace(/^\/arbitres\//, '/admin/arbitre/')
     .replace(/^\/competitions\//, '/admin/competitions/')
     .replace(/^\/rencontres\//, '/admin/rencontres/')
     .replace(/^\/calendrier$/, '/admin/calendrier')

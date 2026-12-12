@@ -2,6 +2,8 @@ import {
   Box,
   Button,
   Stack,
+  Tab,
+  Tabs,
   TextField,
 } from '@mui/material';
 import { NatioAutocomplete } from '../../components/NatioAutocomplete';
@@ -13,8 +15,12 @@ import { EntityFormDialog } from '../../components/EntityFormDialog';
 import { EntityImageFrame } from '../../components/EntityImageFrame';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { useDirtySignature } from '../../lib/useDirtySignature';
+import { ArbitreMatchesTab } from './ArbitreMatchesTab';
+import { ArbitreStatsTab } from './ArbitreStatsTab';
 import type { ArbitreRow } from './types';
 import type { NatioRow } from '../natio/types';
+
+type ArbitreFormTabKey = 'identite' | 'matches' | 'stats';
 
 interface ArbitreFormDialogProps {
   open: boolean;
@@ -53,7 +59,9 @@ export function ArbitreFormDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null | undefined>(undefined);
   const [imageRefreshToken, setImageRefreshToken] = useState(0);
-  const { setInitialSignature, syncDirty, markClean } = useDirtySignature(open, onDirtyChange);
+  const [activeTab, setActiveTab] = useState<ArbitreFormTabKey>('identite');
+  const [isDirty, setIsDirty] = useState(false);
+  const { setInitialSignature, syncDirty, markClean } = useDirtySignature(open, setIsDirty);
 
   // ID de l'arbitre en cours d'édition — utilisé pour charger la photo existante de façon asynchrone
   const editId = mode === 'edit' ? (initialData?.IDARBITRE as string | number | undefined) : undefined;
@@ -126,6 +134,10 @@ export function ArbitreFormDialog({
     });
     syncDirty(currentSignature);
   }, [photoDraft, syncDirty, values]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     // Valider avant envoi
@@ -319,16 +331,41 @@ export function ArbitreFormDialog({
   );
 
   if (embedded) {
+    const showMatchesTab = editId !== undefined && editId !== '';
+    const currentTab = showMatchesTab ? activeTab : 'identite';
     return (
       <Box sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 2 }}>
         <Stack spacing={2}>
-          {content}
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button onClick={onClose} color="inherit">Annuler</Button>
-            <Button onClick={() => void handleSave()} variant="contained" disabled={saving}>
-              {saving ? 'Enregistrement...' : 'Enregistrer'}
-            </Button>
+          {showMatchesTab ? (
+            <Tabs
+              value={currentTab}
+              onChange={(_event, newValue: ArbitreFormTabKey) => setActiveTab(newValue)}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{ minHeight: 36, '& .MuiTab-root': { minHeight: 36 } }}
+            >
+              <Tab value="identite" label="Identité" />
+              <Tab value="matches" label="Matches" />
+              <Tab value="stats" label="Stats" />
+            </Tabs>
+          ) : null}
+          <Stack spacing={2} sx={{ display: currentTab === 'identite' ? 'flex' : 'none' }}>
+            {content}
           </Stack>
+          {showMatchesTab ? (
+            <ArbitreMatchesTab arbitreId={String(editId)} active={currentTab === 'matches'} />
+          ) : null}
+          {showMatchesTab ? (
+            <ArbitreStatsTab arbitreId={String(editId)} active={currentTab === 'stats'} />
+          ) : null}
+          {isDirty ? (
+            <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+              <Button onClick={onClose} color="inherit">Annuler</Button>
+              <Button onClick={() => void handleSave()} variant="contained" disabled={saving}>
+                {saving ? 'Enregistrement...' : 'Enregistrer'}
+              </Button>
+            </Stack>
+          ) : null}
         </Stack>
       </Box>
     );

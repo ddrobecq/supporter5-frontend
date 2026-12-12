@@ -10,6 +10,7 @@ const PUBLIC_INDEXABLE_EXACT_PATHS = new Set([
 const PUBLIC_INDEXABLE_PREFIXES = [
   '/clubs/',
   '/joueurs/',
+  '/arbitres/',
   '/rencontres/',
 ];
 

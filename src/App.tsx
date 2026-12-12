@@ -6,6 +6,7 @@ import { useSeoRobots } from './lib/useSeoRobots';
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
 const HomePage = lazy(() => import('./features/home/HomePage').then((module) => ({ default: module.HomePage })));
 const JoueurPublicPage = lazy(() => import('./features/joueur/JoueurPublicPage').then((module) => ({ default: module.JoueurPublicPage })));
+const ArbitrePublicPage = lazy(() => import('./features/arbitre/ArbitrePublicPage').then((module) => ({ default: module.ArbitrePublicPage })));
 const RencontrePublicPage = lazy(() => import('./features/rencontre/RencontrePublicPage').then((module) => ({ default: module.RencontrePublicPage })));
 const CalendrierPage = lazy(() => import('./features/calendrier/CalendrierPage').then((module) => ({ default: module.CalendrierPage })));
 const CalendrierPublicPage = lazy(() => import('./features/calendrier/CalendrierPublicPage').then((module) => ({ default: module.CalendrierPublicPage })));
@@ -77,6 +78,7 @@ function App() {
           <Route path="/clubs/:clubId" element={<ClubPublicPage />} />
           <Route path="/competitions/:competitionId" element={<CompetitionPublicPage />} />
           <Route path="/joueurs/:joueurId" element={<JoueurPublicPage />} />
+          <Route path="/arbitres/:arbitreId" element={<ArbitrePublicPage />} />
           <Route path="/rencontres/:rencontreId" element={<RencontrePublicPage />} />
         </Route>
         <Route path="/login" element={<LoginPage />} />

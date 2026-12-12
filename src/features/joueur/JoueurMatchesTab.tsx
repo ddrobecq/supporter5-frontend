@@ -1,15 +1,14 @@
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import EastRoundedIcon from '@mui/icons-material/EastRounded';
-import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import SportsSoccerRoundedIcon from '@mui/icons-material/SportsSoccerRounded';
 import { Alert, Autocomplete, Box, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
+import { CompetLogoCell } from '../../components/CompetLogoCell';
 import { formatDateShort } from '../../components/dateUtils';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { toErrorMessage } from '../../components/useEntityPage';
 import { useDepsChanged } from '../../lib/useDepsChanged';
-import { useEntityImage } from '../../lib/useEntityImage';
 import { getMatchEventVisual, MatchEventType } from '../rencontre/matchEventTypes';
 import { fetchJoueurMatches, fetchJoueurSeasonsByPlayedMatches } from './joueurApi';
 import type { JoueurMatchEvent, JoueurMatchRow } from './types';
@@ -57,19 +56,6 @@ function EventIconsCell({ events }: { events: JoueurMatchEvent[] }) {
         );
       })}
     </Box>
-  );
-}
-
-function CompetLogoCell({ cocleunik, competNom }: { cocleunik: number; competNom: string }) {
-  const { src } = useEntityImage('competition', cocleunik > 0 ? cocleunik : undefined);
-  return (
-    <Tooltip title={competNom} arrow>
-      <Box sx={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {src
-          ? <Box component="img" src={src} alt={competNom} sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-          : <EmojiEventsRoundedIcon sx={{ fontSize: 20, color: 'text.disabled' }} />}
-      </Box>
-    </Tooltip>
   );
 }
 

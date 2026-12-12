@@ -4,7 +4,7 @@ import type { CanDeleteResponse } from '../../lib/apiTypes';
 import { fetchAllPages } from '../../lib/fetchAllPages';
 import { http } from '../../lib/http';
 import { encodePathSegment } from '../../lib/urlPath';
-import type { ArbitreCreateWizardPayload, ArbitreRow, ArbitreSuggestionRow, PaginatedResponse } from './types';
+import type { ArbitreCreateWizardPayload, ArbitreMatchRow, ArbitreRow, ArbitreStats, ArbitreSuggestionRow, PaginatedResponse } from './types';
 
 export async function fetchArbitre(search: string, signal?: AbortSignal): Promise<PaginatedResponse<ArbitreRow>> {
   return fetchAllPages<ArbitreRow>(env.arbitrePublicResource, {
@@ -15,8 +15,8 @@ export async function fetchArbitre(search: string, signal?: AbortSignal): Promis
   }, signal);
 }
 
-export async function fetchArbitreById(id: string | number): Promise<ArbitreRow> {
-  const { data } = await http.get<ArbitreRow>(`${env.arbitrePublicResource}/${encodePathSegment(id)}`);
+export async function fetchArbitreById(id: string | number, signal?: AbortSignal): Promise<ArbitreRow> {
+  const { data } = await http.get<ArbitreRow>(`${env.arbitrePublicResource}/${encodePathSegment(id)}`, { signal });
   return data;
 }
 
@@ -31,6 +31,16 @@ export async function fetchArbitreSuggestions(search: string, signal?: AbortSign
     timeout: 30000,
   });
   return data;
+}
+
+export async function fetchArbitreMatches(id: string | number): Promise<ArbitreMatchRow[]> {
+  const { data } = await http.get<{ data: ArbitreMatchRow[] }>(`${env.arbitrePublicResource}/${encodePathSegment(id)}/matches`);
+  return data.data ?? [];
+}
+
+export async function fetchArbitreStats(id: string | number): Promise<ArbitreStats> {
+  const { data } = await http.get<{ data: ArbitreStats }>(`${env.arbitrePublicResource}/${encodePathSegment(id)}/stats`);
+  return data.data;
 }
 
 export async function canDeleteArbitre(id: string | number): Promise<CanDeleteResponse> {

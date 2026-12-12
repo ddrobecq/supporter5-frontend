@@ -7,6 +7,7 @@ export const PUBLIC_RECENT_OPENED_STORAGE_KEY = 'supporter:recent-opened-records
 const PUBLIC_ENTITY_PREFIXES: { prefix: string; entityKind: RecentEntityKind }[] = [
   { prefix: '/joueurs/', entityKind: 'joueur' },
   { prefix: '/clubs/', entityKind: 'club' },
+  { prefix: '/arbitres/', entityKind: 'arbitre' },
   { prefix: '/rencontres/', entityKind: 'rencontre' },
 ];
 

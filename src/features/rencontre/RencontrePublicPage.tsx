@@ -267,6 +267,7 @@ export function RencontrePublicPage() {
   const dateLabel = formatDateShort(detail.DATE);
   const dateDisplay = ['Auj.', 'Hier', 'Demain'].includes(dateLabel) ? dateLabel : `le ${dateLabel}`;
   const spectatorsCount = Number(detail.NBSPECT ?? -1);
+  const arbitreId = detail.IDARBITRE;
   const hadExtratime = Number(detail.EXTRATIME ?? 0) === 1;
   const hadPenalty = Number(detail.PENALTY ?? 0) === 1;
   const isLigueTour = Number(detail.TUCLEUNIK ?? 0) > 0 && Number(detail.TYPE_TOUR ?? 1) !== 2;
@@ -283,7 +284,7 @@ export function RencontrePublicPage() {
       <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CalendarMonthRoundedIcon color="primary" />{dateDisplay} à <strong>{formatTime(detail.HEURE)}</strong></Typography>
       {detail.TERRAIN_DISPLAY ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><LocationOnRoundedIcon color="primary" />au <strong>{detail.TERRAIN_DISPLAY}</strong></Typography> : null}
       {Number.isFinite(spectatorsCount) && spectatorsCount > 0 ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><GroupsRoundedIcon color="primary" />devant <strong>{formatInteger(detail.NBSPECT)}</strong> spectateurs</Typography> : null}
-      {detail.IDARBITRE ? <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><SportsIcon color="primary" /><Typography>arbitré par</Typography><ArbitreIdentityDisplay arbitreId={detail.IDARBITRE} inField /></Stack> : null}
+      {arbitreId ? <Stack component="button" type="button" direction="row" spacing={1} onClick={() => navigate(entityPathForPublicMode('arbitre', arbitreId))} sx={{ alignItems: 'center', alignSelf: 'flex-start', border: 0, p: 0, bgcolor: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}><SportsIcon color="primary" /><Typography>arbitré par</Typography><ArbitreIdentityDisplay arbitreId={arbitreId} inField /></Stack> : null}
       {hadExtratime ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><AccessTimeRoundedIcon color="primary" />Prolongation</Typography> : null}
       {hadPenalty ? <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><SportsScoreRoundedIcon color="primary" />Tirs au but</Typography> : null}
     </Stack></CardContent></Card> : null}
