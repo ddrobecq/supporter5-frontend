@@ -1,8 +1,8 @@
 import ArticleRoundedIcon from '@mui/icons-material/ArticleRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import { Box, Button, Divider, Menu, MenuItem, Stack, Typography } from '@mui/material';
-import { Fragment, Suspense, useEffect, useMemo, useState } from 'react';
+import { Box, Button, Divider, ListSubheader, Menu, MenuItem, Stack, Typography } from '@mui/material';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { STAT_DOMAINS, type StatDomain } from './statTree';
 import { STAT_COMPONENTS } from './statRegistry';
@@ -106,40 +106,40 @@ export function StatistiquesPage({ publicMode = false }: { publicMode?: boolean 
           paper: { sx: { maxHeight: '70vh', minWidth: 240 } },
         }}
       >
-        {menuDomain?.themes.map((theme, themeIndex) => {
+        {/* Enfants directs du Menu (pas de Fragment) pour que la navigation clavier de MenuList atteigne chaque entree. */}
+        {menuDomain?.themes.flatMap((theme, themeIndex) => {
+          const items = themeIndex > 0 ? [<Divider key={`${theme.key}-divider`} />] : [];
           if (!theme.types) {
             // Theme "feuille" : clic direct ouvre la stat.
-            return (
-              <Fragment key={theme.key}>
-                {themeIndex > 0 && <Divider />}
-                <MenuItem
-                  selected={isSelected(menuDomain.key, theme.key, theme.key)}
-                  onClick={() => selectStat(menuDomain.key, theme.key, theme.key)}
-                  sx={{ fontWeight: 700 }}
-                >
-                  {theme.label}
-                </MenuItem>
-              </Fragment>
-            );
-          }
-          return (
-            <Fragment key={theme.key}>
-              {themeIndex > 0 && <Divider />}
-              <MenuItem disabled sx={{ opacity: 1, fontWeight: 700 }}>
+            items.push(
+              <MenuItem
+                key={theme.key}
+                selected={isSelected(menuDomain.key, theme.key, theme.key)}
+                onClick={() => selectStat(menuDomain.key, theme.key, theme.key)}
+                sx={{ fontWeight: 700 }}
+              >
                 {theme.label}
+              </MenuItem>,
+            );
+            return items;
+          }
+          items.push(
+            <ListSubheader key={`${theme.key}-header`} sx={{ fontWeight: 700, lineHeight: '32px', color: 'text.primary' }}>
+              {theme.label}
+            </ListSubheader>,
+            ...theme.types.map((type) => (
+              <MenuItem
+                key={`${theme.key}/${type.key}`}
+                selected={isSelected(menuDomain.key, theme.key, type.key)}
+                onClick={() => selectStat(menuDomain.key, theme.key, type.key)}
+                aria-label={`${theme.label} : ${type.label}`}
+                sx={{ pl: 4 }}
+              >
+                {type.label}
               </MenuItem>
-              {theme.types.map((type) => (
-                <MenuItem
-                  key={type.key}
-                  selected={isSelected(menuDomain.key, theme.key, type.key)}
-                  onClick={() => selectStat(menuDomain.key, theme.key, type.key)}
-                  sx={{ pl: 4 }}
-                >
-                  {type.label}
-                </MenuItem>
-              ))}
-            </Fragment>
+            )),
           );
+          return items;
         })}
       </Menu>
 
