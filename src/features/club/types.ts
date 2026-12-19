@@ -50,6 +50,8 @@ export interface ClubMatchRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  DOM_QUALIFIE?: number;
+  EXT_QUALIFIE?: number;
   ETAT: number;
 }
 

@@ -132,6 +132,8 @@ export interface TourMatchRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  DOM_QUALIFIE?: number;
+  EXT_QUALIFIE?: number;
   PADOMSource?: string;
   PAEXTSource?: string;
 }

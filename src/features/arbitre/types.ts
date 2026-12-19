@@ -21,6 +21,8 @@ export interface ArbitreMatchRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  DOM_QUALIFIE?: number;
+  EXT_QUALIFIE?: number;
   ETAT: number;
   TOUR_NOM: string;
   COMPET_NOM: string;

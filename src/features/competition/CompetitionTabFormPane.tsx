@@ -316,6 +316,8 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
           BUTEXT: Number(entry.BUTEXT ?? 0) || 0,
           TABDOM: Number(entry.TABDOM ?? 0) || 0,
           TABEXT: Number(entry.TABEXT ?? 0) || 0,
+          DOM_QUALIFIE: Number(entry.DOM_QUALIFIE ?? 0) || 0,
+          EXT_QUALIFIE: Number(entry.EXT_QUALIFIE ?? 0) || 0,
           PADOMSource: domSource || null,
           PAEXTSource: extSource || null,
           DOMICILE_NOM: domId,

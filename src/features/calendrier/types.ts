@@ -20,6 +20,8 @@ export interface CalendrierRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  DOM_QUALIFIE?: number;
+  EXT_QUALIFIE?: number;
   PADOMSource?: string | null;
   PAEXTSource?: string | null;
   DOMICILE_NOM: string;

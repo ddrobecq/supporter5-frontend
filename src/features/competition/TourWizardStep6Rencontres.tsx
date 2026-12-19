@@ -526,6 +526,7 @@ export function TourWizardStep6Rencontres({
               clubName={String(params.value ?? '')}
               alignRight
               italic={source.length > 0 && clubId.length === 0}
+              bold={Number(params.row.DOM_QUALIFIE ?? 0) === 1}
             />
           );
         },
@@ -543,6 +544,7 @@ export function TourWizardStep6Rencontres({
               clubId={clubId}
               clubName={String(params.value ?? '')}
               italic={source.length > 0 && clubId.length === 0}
+              bold={Number(params.row.EXT_QUALIFIE ?? 0) === 1}
             />
           );
         },

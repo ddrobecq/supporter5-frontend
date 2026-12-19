@@ -8,7 +8,6 @@ import type { CalendrierRow } from './types';
 export interface CalendrierColumnsOptions {
   readOnly: boolean;
   editing: CalendrierRowEditing;
-  isEliminatoryMatchWinner: (row: CalendrierRow, side: 'domicile' | 'exterieur') => boolean;
   openClub: (clubId: string, clubName: string) => void;
 }
 
@@ -16,7 +15,6 @@ export interface CalendrierColumnsOptions {
 export function useCalendrierColumns({
   readOnly,
   editing,
-  isEliminatoryMatchWinner,
   openClub,
 }: CalendrierColumnsOptions): GridColDef<CalendrierRow>[] {
   const {
@@ -60,8 +58,6 @@ export function useCalendrierColumns({
       onMoveVertical: gridHandlers.moveScoreEditToAdjacentRow,
       onTabOut: gridHandlers.handleScoreTabOut,
     },
-    isDomicileWinner: (row) => isEliminatoryMatchWinner(row, 'domicile'),
-    isExterieurWinner: (row) => isEliminatoryMatchWinner(row, 'exterieur'),
     onClubClick: openClub,
-  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, isEliminatoryMatchWinner, openClub, readOnly, scoreDraft, statusDraft]);
+  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, openClub, readOnly, scoreDraft, statusDraft]);
 }

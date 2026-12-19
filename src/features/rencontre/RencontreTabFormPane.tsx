@@ -213,7 +213,7 @@ function programmeRowStatusClass(etat: number): string {
   }
 }
 
-function ProgrammeClubCell({ clubId, clubName, alignRight = false }: { clubId: string; clubName: string; alignRight?: boolean }) {
+function ProgrammeClubCell({ clubId, clubName, alignRight = false, bold = false }: { clubId: string; clubName: string; alignRight?: boolean; bold?: boolean }) {
   const { src } = useEntityImage('club', clubId);
   const logo = (
     <Box sx={{ width: 22, height: 22, minWidth: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -226,8 +226,8 @@ function ProgrammeClubCell({ clubId, clubName, alignRight = false }: { clubId: s
     <Box sx={{ width: '100%', display: 'flex', justifyContent: alignRight ? 'flex-end' : 'flex-start' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
         {alignRight
-          ? (<><Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'right', fontSize: '1.15rem' }}>{clubName}</Box>{logo}</>)
-          : (<>{logo}<Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '1.15rem' }}>{clubName}</Box></>)}
+          ? (<><Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'right', fontSize: '1.15rem', fontWeight: bold ? 700 : undefined }}>{clubName}</Box>{logo}</>)
+          : (<>{logo}<Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '1.15rem', fontWeight: bold ? 700 : undefined }}>{clubName}</Box></>)}
       </Stack>
     </Box>
   );
@@ -1045,7 +1045,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
       flex: 1,
       sortable: false,
       renderCell: (params) => (
-        <ProgrammeClubCell clubId={String(params.row.DOMICILE ?? '')} clubName={String(params.row.DOMICILE_NOM ?? '')} alignRight />
+        <ProgrammeClubCell clubId={String(params.row.DOMICILE ?? '')} clubName={String(params.row.DOMICILE_NOM ?? '')} alignRight bold={Number(params.row.DOM_QUALIFIE ?? 0) === 1} />
       ),
     },
     {
@@ -1067,7 +1067,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
       flex: 1,
       sortable: false,
       renderCell: (params) => (
-        <ProgrammeClubCell clubId={String(params.row.EXTERIEUR ?? '')} clubName={String(params.row.EXTERIEUR_NOM ?? '')} />
+        <ProgrammeClubCell clubId={String(params.row.EXTERIEUR ?? '')} clubName={String(params.row.EXTERIEUR_NOM ?? '')} bold={Number(params.row.EXT_QUALIFIE ?? 0) === 1} />
       ),
     },
   ];

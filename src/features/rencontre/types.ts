@@ -87,6 +87,8 @@ export interface TourMatchWithNamesRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  DOM_QUALIFIE?: number;
+  EXT_QUALIFIE?: number;
   ETAT: number;
   IDCIRC: string | null;
 }

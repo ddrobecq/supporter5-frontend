@@ -29,6 +29,10 @@ export interface MatchGridBaseRow {
   BUTEXT: number;
   TABDOM: number;
   TABEXT: number;
+  /** 1 when the home club is the single 1st (provisional or final) of its eliminatory group. */
+  DOM_QUALIFIE?: number;
+  /** 1 when the away club is the single 1st (provisional or final) of its eliminatory group. */
+  EXT_QUALIFIE?: number;
 }
 
 interface EditableStatusColumnConfig<R extends MatchGridBaseRow> {
@@ -126,8 +130,6 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
     domicileHeaderName?: string;
     exterieurHeaderName?: string;
     onClubClick?: (clubId: string, clubName: string) => void;
-    isDomicileWinner?: (row: R) => boolean;
-    isExterieurWinner?: (row: R) => boolean;
   },
 ): GridColDef<R>[] {
   const columns: GridColDef<R>[] = [];
@@ -243,7 +245,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
           String(params.row.PADOMSource ?? '').trim().length > 0
           && String(params.row.DOMICILE ?? '').trim().length === 0
         }
-        bold={options.isDomicileWinner?.(params.row) ?? false}
+        bold={Number(params.row.DOM_QUALIFIE ?? 0) === 1}
         onClick={String(params.row.DOMICILE ?? '').trim() ? () => options.onClubClick?.(String(params.row.DOMICILE), String(params.row.DOMICILE_NOM ?? '')) : undefined}
       />
     ),
@@ -304,7 +306,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
           String(params.row.PAEXTSource ?? '').trim().length > 0
           && String(params.row.EXTERIEUR ?? '').trim().length === 0
         }
-        bold={options.isExterieurWinner?.(params.row) ?? false}
+        bold={Number(params.row.EXT_QUALIFIE ?? 0) === 1}
         onClick={String(params.row.EXTERIEUR ?? '').trim() ? () => options.onClubClick?.(String(params.row.EXTERIEUR), String(params.row.EXTERIEUR_NOM ?? '')) : undefined}
       />
     ),

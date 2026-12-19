@@ -29,7 +29,6 @@ import {
   resolveRowTourId,
 } from './calendrierUtils';
 import { useCalendrierDay } from './useCalendrierDay';
-import { useEliminatoryWinners } from './useEliminatoryWinners';
 import { useCalendrierRowEditing } from './useCalendrierRowEditing';
 import { useCalendrierColumns } from './useCalendrierColumns';
 
@@ -61,8 +60,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
     [selectedRow],
   );
   const displayedActiveTourId = isSelectedProgrammedEncounter ? null : activeTourId;
-
-  const isEliminatoryMatchWinner = useEliminatoryWinners(rows, readOnly);
 
   const openClub = useCallback((clubId: string, clubName: string) => {
     const normalizedId = clubId.trim();
@@ -116,7 +113,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
   const columns = useCalendrierColumns({
     readOnly,
     editing,
-    isEliminatoryMatchWinner,
     openClub,
   });
 
