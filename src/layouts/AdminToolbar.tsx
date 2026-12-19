@@ -37,8 +37,7 @@ import { useCompactToolbar } from './useCompactToolbar';
 const PICKER_DEFINITION_BY_KEY = new Map(PICKER_ENTITY_DEFINITIONS.map((entity) => [entity.key, entity]));
 const PRIMARY_TOOLBAR_BUTTONS = TOOLBAR_BUTTONS.filter((button) => !button.secondaryCategory);
 const SECONDARY_TOOLBAR_BUTTONS = TOOLBAR_BUTTONS.filter((button) => Boolean(button.secondaryCategory));
-// Boutons primaires + bouton Outils.
-const NAV_BUTTON_COUNT = PRIMARY_TOOLBAR_BUTTONS.length + 1;
+const FULL_NAV_BUTTON_SX = { minWidth: 36, px: 1.25, '.MuiButton-startIcon': { mr: 1 } } as const;
 const UNIQUE_TAB = { unique: true, uniqueByPath: true } as const;
 
 const TOOLS_MENU_TABS: Partial<Record<ToolsMenuAction, { path: string; label: string }>> = {
@@ -74,9 +73,10 @@ export function AdminToolbar({ openTab, onOpenPicker, onOpenDialog }: AdminToolb
     topBrandRef,
     topActionsMeasureRef,
     navButtonsRowRef,
+    navButtonsMeasureRef,
     compactNavButtons,
     compactTopActions,
-  } = useCompactToolbar(NAV_BUTTON_COUNT);
+  } = useCompactToolbar();
 
   const isHomeActive = location.pathname === '/admin/home' || location.pathname === '/accueil';
   const isConfigurationActive = location.pathname === '/admin/configuration' || location.pathname === '/configuration';
@@ -254,8 +254,35 @@ export function AdminToolbar({ openTab, onOpenPicker, onOpenDialog }: AdminToolb
             py: 1,
             flexWrap: 'wrap',
             justifyContent: 'space-between',
+            position: 'relative',
           }}
         >
+          <Box
+            ref={navButtonsMeasureRef}
+            aria-hidden
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: 'max-content',
+              visibility: 'hidden',
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
+              height: 0,
+              overflow: 'hidden',
+            }}
+          >
+            <Box sx={{ display: 'flex', gap: 1, width: 'max-content', '& > *': { flexShrink: 0 } }}>
+              {PRIMARY_TOOLBAR_BUTTONS.map((button) => (
+                <Button key={button.label} size="small" variant="outlined" color="inherit" startIcon={button.icon} sx={FULL_NAV_BUTTON_SX}>
+                  {button.label}
+                </Button>
+              ))}
+              <Button size="small" variant="outlined" color="inherit" startIcon={<BuildRoundedIcon />} sx={FULL_NAV_BUTTON_SX}>
+                Outils
+              </Button>
+            </Box>
+          </Box>
           <Box ref={navButtonsRowRef} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', minWidth: 0, flex: 1 }}>
             {PRIMARY_TOOLBAR_BUTTONS.map((button) => {
               const active = isToolbarButtonActive(button);

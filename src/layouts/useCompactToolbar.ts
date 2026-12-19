@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-const NAV_BUTTON_SPACING_PX = 8;
-const NAV_BUTTON_MIN_WIDTH_PX = 110;
 const TOP_ACTIONS_MARGIN_PX = 24;
 
 export interface CompactToolbarResult {
@@ -9,38 +7,40 @@ export interface CompactToolbarResult {
   topBrandRef: RefObject<HTMLDivElement | null>;
   topActionsMeasureRef: RefObject<HTMLDivElement | null>;
   navButtonsRowRef: RefObject<HTMLDivElement | null>;
+  navButtonsMeasureRef: RefObject<HTMLDivElement | null>;
   compactNavButtons: boolean;
   compactTopActions: boolean;
 }
 
 /**
  * Mesure la barre d'outils pour basculer en mode compact (icones seules).
- * `navButtonCount` : nombre de boutons de la rangee de navigation (Outils inclus).
+ * Chaque rangee est comparee a une copie cachee (nowrap) de ses boutons avec libelles.
  */
-export function useCompactToolbar(navButtonCount: number): CompactToolbarResult {
+export function useCompactToolbar(): CompactToolbarResult {
   const topToolbarRef = useRef<HTMLDivElement | null>(null);
   const topBrandRef = useRef<HTMLDivElement | null>(null);
   const topActionsMeasureRef = useRef<HTMLDivElement | null>(null);
   const navButtonsRowRef = useRef<HTMLDivElement | null>(null);
+  const navButtonsMeasureRef = useRef<HTMLDivElement | null>(null);
   const [compactNavButtons, setCompactNavButtons] = useState(false);
   const [compactTopActions, setCompactTopActions] = useState(false);
 
   useEffect(() => {
     const row = navButtonsRowRef.current;
-    if (!row) return;
+    const navMeasure = navButtonsMeasureRef.current;
+    if (!row || !navMeasure) return;
 
     const updateCompactState = () => {
-      const totalSpacing = NAV_BUTTON_SPACING_PX * Math.max(0, navButtonCount - 1);
-      const widthPerButton = (Math.max(0, row.clientWidth) - totalSpacing) / navButtonCount;
-      setCompactNavButtons(widthPerButton < NAV_BUTTON_MIN_WIDTH_PX);
+      setCompactNavButtons(row.clientWidth < navMeasure.getBoundingClientRect().width);
     };
 
     updateCompactState();
     const observer = new ResizeObserver(updateCompactState);
     observer.observe(row);
+    observer.observe(navMeasure);
 
     return () => observer.disconnect();
-  }, [navButtonCount]);
+  }, []);
 
   useEffect(() => {
     const toolbar = topToolbarRef.current;
@@ -68,6 +68,7 @@ export function useCompactToolbar(navButtonCount: number): CompactToolbarResult 
     topBrandRef,
     topActionsMeasureRef,
     navButtonsRowRef,
+    navButtonsMeasureRef,
     compactNavButtons,
     compactTopActions,
   };
