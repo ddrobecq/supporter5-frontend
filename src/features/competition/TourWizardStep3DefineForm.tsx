@@ -130,7 +130,7 @@ function createFormStateFromTourDef(tourDef: TourDefRow): TourDefFormState {
     nom: String(tourDef.NOM ?? ''),
     dureeRegTime: Number(tourDef.DUREE_TPS_REG ?? 90) || 90,
     dureeProlongTime: Number(tourDef.DUREE_TPS_PROLONG ?? 30) || 30,
-    finTpsReg: Number.isInteger(finTpsReg) && finTpsReg >= 1 && finTpsReg <= 4 ? finTpsReg : 1,
+    finTpsReg: Number.isInteger(finTpsReg) && finTpsReg >= 1 && finTpsReg <= 5 ? finTpsReg : 1,
     finProlong: Number.isInteger(finProlong) && finProlong >= 1 && finProlong <= 5 ? finProlong : 1,
     allerRetour: Number(tourDef.ALLER_RETOUR ?? 0) === 1,
     valeurVD: Number(tourDef.VALEUR_VD ?? 3) || 3,
@@ -221,10 +221,10 @@ function mapCreateDraftToPayload(draft: TourDefCreateDraft, typeId: number): Cre
     VALEUR_BONUS_N: toNumberOrDefault(draft.VALEUR_BONUS_N, 0),
     VALEUR_BONUS_D: toNumberOrDefault(draft.VALEUR_BONUS_D, 0),
     DUREE_TPS_REG: toNumberOrDefault(draft.DUREE_TPS_REG, 90),
-    DUREE_TPS_PROLONG: toNumberOrDefault(draft.DUREE_TPS_PROLONG, 30),
+    DUREE_TPS_PROLONG: draft.FIN_TPS_REG !== 2 ? 0 : toNumberOrDefault(draft.DUREE_TPS_PROLONG, 30),
     CLASS_GAD: toNumberOrDefault(draft.CLASS_GAD, 1),
     TDTYPETOUR: typeId,
-    FIN_PROLONG: toNumberOrDefault(draft.FIN_PROLONG, 1),
+    FIN_PROLONG: draft.FIN_TPS_REG !== 2 ? 0 : toNumberOrDefault(draft.FIN_PROLONG, 1),
     FIN_TPS_REG: toNumberOrDefault(draft.FIN_TPS_REG, 1),
     TDCLEFTRI: String(draft.TDCLEFTRI ?? '').trim() || createDefaultSortKey(),
     TDCalculDiffBut: toNumberOrDefault(draft.TDCalculDiffBut, 1),
@@ -584,7 +584,14 @@ export function TourWizardStep3DefineForm({
                   labelId="create-fin-reg-label"
                   label="Fin temps réglementaire"
                     value={createDraft.FIN_TPS_REG === '' ? '' : String(createDraft.FIN_TPS_REG)}
-                    onChange={(event) => setCreateDraft((prev) => ({ ...prev, FIN_TPS_REG: parseNumericInput(event.target.value) }))}
+                    onChange={(event) => {
+                      const FIN_TPS_REG = parseNumericInput(event.target.value);
+                      setCreateDraft((prev) => ({
+                        ...prev,
+                        FIN_TPS_REG,
+                        ...(FIN_TPS_REG !== 2 ? { DUREE_TPS_PROLONG: 0, FIN_PROLONG: 0 } : {}),
+                      }));
+                    }}
                 >
                     <MenuItem value="">Aucune sélection</MenuItem>
                   {FIN_TIME_REG_OPTIONS.map((option) => (
@@ -600,6 +607,7 @@ export function TourWizardStep3DefineForm({
                 value={String(createDraft.DUREE_TPS_PROLONG)}
                 onChange={(v) => setCreateDraft((prev) => ({ ...prev, DUREE_TPS_PROLONG: v === '' ? '' : Number(v) }))}
                 fullWidth
+                disabled={createDraft.FIN_TPS_REG !== 2}
               />
               <FormControl fullWidth size="small">
                 <InputLabel id="create-fin-prolong-label">Fin prolongation</InputLabel>
@@ -608,6 +616,7 @@ export function TourWizardStep3DefineForm({
                   label="Fin prolongation"
                     value={createDraft.FIN_PROLONG === '' ? '' : String(createDraft.FIN_PROLONG)}
                     onChange={(event) => setCreateDraft((prev) => ({ ...prev, FIN_PROLONG: parseNumericInput(event.target.value) }))}
+                    disabled={createDraft.FIN_TPS_REG !== 2}
                 >
                     <MenuItem value="">Aucune sélection</MenuItem>
                   {FIN_PROLONG_OPTIONS.map((option) => (

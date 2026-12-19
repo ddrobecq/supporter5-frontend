@@ -1017,7 +1017,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
 
   const isSupportedClubMatch = Number(detail.IS_SUPPORTED_CLUB_MATCH ?? 0) === 1;
   const canExtratime = Number(detail.FIN_TPS_REG ?? 0) === 2;
-  const canPenalty = Number(detail.FIN_PROLONG ?? 0) === 3;
+  const canPenalty = Number(detail.FIN_PROLONG ?? 0) === 3 || Number(detail.FIN_TPS_REG ?? 0) === 5;
   const showTabFields = !isSupportedClubMatch || draft.penalty;
 
   const programmeColumns: GridColDef<TourMatchWithNamesRow>[] = [

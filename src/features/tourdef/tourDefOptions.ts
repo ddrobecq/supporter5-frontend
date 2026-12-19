@@ -10,6 +10,7 @@ export const FIN_TIME_REG_OPTIONS = [
   { value: 2, label: 'Prolongation' },
   { value: 3, label: 'Match rejoué' },
   { value: 4, label: 'Tirage au sort' },
+  { value: 5, label: 'Tirs au but' },
 ];
 
 export const FIN_PROLONG_OPTIONS = [

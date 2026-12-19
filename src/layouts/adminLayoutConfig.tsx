@@ -136,7 +136,7 @@ export const TOOLBAR_BUTTONS: ToolbarButton[] = [
   { label: 'Devises', ariaLabel: 'Devises', icon: <EuroRoundedIcon />, secondaryCategory: 'Référentiels', activeKey: 'devise', action: 'picker', entity: 'devise' },
   { label: 'Circonstances', ariaLabel: 'Circonstances', icon: <EventNoteRoundedIcon />, secondaryCategory: 'Référentiels', activeKey: 'circ', action: 'picker', entity: 'circ' },
   { label: 'Épreuves', ariaLabel: 'Épreuves', icon: <MilitaryTechIcon />, secondaryCategory: 'Référentiels', activeKey: 'epreuve', action: 'picker', entity: 'epreuve' },
-  { label: 'Defs Tour', ariaLabel: 'Définitions de Tour', icon: <RuleRoundedIcon />, secondaryCategory: 'Référentiels', activeKey: 'tourdef', action: 'picker', entity: 'tourdef' },
+  { label: 'Config. de Tours', ariaLabel: 'Configurations de Tours', icon: <RuleRoundedIcon />, secondaryCategory: 'Référentiels', activeKey: 'tourdef', action: 'picker', entity: 'tourdef' },
   { label: 'Flux RSS', ariaLabel: 'Flux RSS', icon: <RssFeedRoundedIcon />, secondaryCategory: 'Référentiels', activeKey: 'rss', action: 'picker', entity: 'rss' },
 ];
 
@@ -198,7 +198,7 @@ export const TAB_META: Record<string, TabMeta> = {
   '/admin/devise': { label: 'Devises', icon: <EuroRoundedIcon sx={{ fontSize: 14 }} /> },
   '/admin/circ': { label: 'Circonstances', icon: <EventNoteRoundedIcon sx={{ fontSize: 14 }} /> },
   '/admin/epreuve': { label: 'Épreuves', icon: <MilitaryTechIcon sx={{ fontSize: 14 }} /> },
-  '/admin/tourdefs': { label: 'Defs Tour', icon: <RuleRoundedIcon sx={{ fontSize: 14 }} /> },
+  '/admin/tourdefs': { label: 'Config. de Tours', icon: <RuleRoundedIcon sx={{ fontSize: 14 }} /> },
   '/admin/rss': { label: 'Flux RSS', icon: <RssFeedRoundedIcon sx={{ fontSize: 14 }} /> },
   '/admin/statistiques': { label: 'Statistiques', icon: <BarChartRoundedIcon sx={{ fontSize: 14 }} /> },
   '/admin/joueurs-incomplets': { label: 'Joueurs incomplets', icon: <PersonSearchRoundedIcon sx={{ fontSize: 14 }} /> },
