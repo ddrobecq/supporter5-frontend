@@ -1,62 +1,11 @@
 import ArticleRoundedIcon from '@mui/icons-material/ArticleRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import {
-  Box,
-  Collapse,
-  Divider,
-  Drawer,
-  IconButton,
-  InputAdornment,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import { Box, Button, Divider, ListSubheader, Menu, MenuItem, Stack, Typography } from '@mui/material';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { foldForSearch } from '../../lib/text';
 import { STAT_DOMAINS, type StatDomain } from './statTree';
 import { STAT_COMPONENTS } from './statRegistry';
-
-const SIDEBAR_WIDTH = 300;
-const NARROW_BREAKPOINT = 700;
-const STATISTICS_UI_STORAGE_KEY = 'supporter:statistiques-ui:v1';
-
-interface StatisticsUiState {
-  search: string;
-  expandedDomains: Record<string, boolean>;
-  expandedThemes: Record<string, boolean>;
-  drawerOpen: boolean;
-}
-
-const DEFAULT_STATISTICS_UI_STATE: StatisticsUiState = {
-  search: '',
-  expandedDomains: {},
-  expandedThemes: {},
-  drawerOpen: false,
-};
-
-function readStatisticsUiState(): StatisticsUiState {
-  try {
-    const stored = window.sessionStorage.getItem(STATISTICS_UI_STORAGE_KEY);
-    if (!stored) return DEFAULT_STATISTICS_UI_STATE;
-    const parsed = JSON.parse(stored) as Partial<StatisticsUiState>;
-    return {
-      ...DEFAULT_STATISTICS_UI_STATE,
-      ...parsed,
-      expandedDomains: parsed.expandedDomains ?? {},
-      expandedThemes: parsed.expandedThemes ?? {},
-    };
-  } catch {
-    return DEFAULT_STATISTICS_UI_STATE;
-  }
-}
 
 interface SelectedStat {
   domainKey: string;
@@ -64,17 +13,14 @@ interface SelectedStat {
   typeKey: string;
 }
 
-function statMatchesSearch(domain: StatDomain, themeLabel: string, typeLabel: string, search: string): boolean {
-  const haystack = foldForSearch(`${domain.label} ${themeLabel} ${typeLabel}`);
-  return haystack.includes(foldForSearch(search));
+interface DomainMenuState {
+  anchorEl: HTMLElement;
+  domain: StatDomain;
 }
 
 export function StatistiquesPage({ publicMode = false }: { publicMode?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [uiState, setUiState] = useState<StatisticsUiState>(() => readStatisticsUiState());
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [isNarrow, setIsNarrow] = useState(false);
-  const { search, expandedDomains, expandedThemes, drawerOpen } = uiState;
+  const [domainMenu, setDomainMenu] = useState<DomainMenuState | null>(null);
 
   useEffect(() => {
     if (!publicMode || searchParams.get('d') || searchParams.get('t') || searchParams.get('s')) return;
@@ -87,22 +33,6 @@ export function StatistiquesPage({ publicMode = false }: { publicMode?: boolean 
     }
   }, [publicMode, searchParams, setSearchParams]);
 
-  useEffect(() => {
-    window.sessionStorage.setItem(STATISTICS_UI_STORAGE_KEY, JSON.stringify(uiState));
-  }, [uiState]);
-
-  // Retracte le menu en tiroir quand le conteneur devient trop etroit.
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? el.clientWidth;
-      setIsNarrow(width < NARROW_BREAKPOINT);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   // La selection est portee par l'URL (?d=...&t=...&s=...) pour rester partageable,
   // sans creer de nouvel onglet (AdminLayout ne suit que le pathname, pas la query string).
   const selected: SelectedStat | null = useMemo(() => {
@@ -113,187 +43,107 @@ export function StatistiquesPage({ publicMode = false }: { publicMode?: boolean 
   }, [searchParams]);
 
   const selectStat = (domainKey: string, themeKey: string, typeKey: string) => {
+    setDomainMenu(null);
     setSearchParams({ d: domainKey, t: themeKey, s: typeKey });
-    if (isNarrow) setUiState((prev) => ({ ...prev, drawerOpen: false }));
   };
 
-  const normalizedSearch = search.trim();
-  const isFiltering = normalizedSearch.length > 0;
-
-  const filteredDomains = useMemo(() => {
-    if (!isFiltering) return STAT_DOMAINS;
-    return STAT_DOMAINS
-      .map((domain) => ({
-        ...domain,
-        themes: domain.themes
-          .map((theme) => ({
-            ...theme,
-            types: theme.types?.filter((type) => statMatchesSearch(domain, theme.label, type.label, normalizedSearch)),
-          }))
-          .filter((theme) => (theme.types ? theme.types.length > 0 : statMatchesSearch(domain, theme.label, theme.label, normalizedSearch))),
-      }))
-      .filter((domain) => domain.themes.length > 0);
-  }, [isFiltering, normalizedSearch]);
-
-  const toggleDomain = (key: string) => {
-    setUiState((prev) => ({
-      ...prev,
-      expandedDomains: { ...prev.expandedDomains, [key]: !prev.expandedDomains[key] },
-    }));
-  };
-
-  const toggleTheme = (key: string) => {
-    setUiState((prev) => ({
-      ...prev,
-      expandedThemes: { ...prev.expandedThemes, [key]: !prev.expandedThemes[key] },
-    }));
-  };
+  const isSelected = (domainKey: string, themeKey: string, typeKey: string) =>
+    selected?.domainKey === domainKey && selected?.themeKey === themeKey && selected?.typeKey === typeKey;
 
   const selectedDomain = selected ? STAT_DOMAINS.find((domain) => domain.key === selected.domainKey) : undefined;
   const selectedTheme = selectedDomain?.themes.find((theme) => theme.key === selected?.themeKey);
   const selectedType = selectedTheme?.types?.find((type) => type.key === selected?.typeKey);
   const StatComponent = selected ? STAT_COMPONENTS[`${selected.domainKey}/${selected.themeKey}/${selected.typeKey}`] : undefined;
 
-  const sidebarContent = (
-    <>
-      <Box sx={{ p: 1.5 }}>
-        <TextField
-          size="small"
-          fullWidth
-          placeholder="Rechercher une statistique…"
-          value={search}
-          onChange={(event) => setUiState((prev) => ({ ...prev, search: event.target.value }))}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchRoundedIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-            htmlInput: { 'aria-label': 'Rechercher une statistique' },
-          }}
-        />
-      </Box>
-      <Divider />
-      <List dense sx={{ overflowY: 'auto', flex: 1 }}>
-        {filteredDomains.map((domain) => {
-          const domainOpen = isFiltering || Boolean(expandedDomains[domain.key]);
-          return (
-            <Box key={domain.key}>
-              <ListItemButton onClick={() => toggleDomain(domain.key)} sx={{ py: 0.75 }}>
-                <ListItemIcon sx={{ minWidth: 32 }}>{domain.icon}</ListItemIcon>
-                <ListItemText slotProps={{ primary: { sx: { fontWeight: 700, fontSize: 14 } } }}>
-                  {domain.label}
-                </ListItemText>
-                <ChevronRightRoundedIcon
-                  fontSize="small"
-                  sx={{ transform: domainOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s', color: 'text.secondary' }}
-                />
-              </ListItemButton>
-              <Collapse in={domainOpen} timeout="auto" unmountOnExit>
-                {domain.themes.map((theme) => {
-                  const themeStateKey = `${domain.key}/${theme.key}`;
-                  const themeOpen = isFiltering || Boolean(expandedThemes[themeStateKey]);
-                  const isLeafTheme = !theme.types;
-                  const isLeafSelected = isLeafTheme
-                    && selected?.domainKey === domain.key
-                    && selected?.themeKey === theme.key;
-                  if (isLeafTheme) {
-                    return (
-                      <ListItemButton
-                        key={theme.key}
-                        selected={isLeafSelected}
-                        onClick={() => selectStat(domain.key, theme.key, theme.key)}
-                        sx={{ pl: 4, py: 0.5 }}
-                      >
-                        <ListItemText slotProps={{ primary: { sx: { fontSize: 13, color: 'text.secondary', fontWeight: 600 } } }}>
-                          {theme.label}
-                        </ListItemText>
-                      </ListItemButton>
-                    );
-                  }
-                  return (
-                    <Box key={theme.key}>
-                      <ListItemButton onClick={() => toggleTheme(themeStateKey)} sx={{ pl: 4, py: 0.5 }}>
-                        <ListItemText slotProps={{ primary: { sx: { fontSize: 13, color: 'text.secondary', fontWeight: 600 } } }}>
-                          {theme.label}
-                        </ListItemText>
-                        <ChevronRightRoundedIcon
-                          fontSize="inherit"
-                          sx={{ transform: themeOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s', color: 'text.disabled' }}
-                        />
-                      </ListItemButton>
-                      <Collapse in={themeOpen} timeout="auto" unmountOnExit>
-                        {theme.types?.map((type) => {
-                          const isSelected = selected?.domainKey === domain.key
-                            && selected?.themeKey === theme.key
-                            && selected?.typeKey === type.key;
-                          return (
-                            <ListItemButton
-                              key={type.key}
-                              selected={isSelected}
-                              onClick={() => selectStat(domain.key, theme.key, type.key)}
-                              sx={{ pl: 6, py: 0.4 }}
-                            >
-                              <ListItemText slotProps={{ primary: { sx: { fontSize: 13 } } }}>
-                                {type.label}
-                              </ListItemText>
-                            </ListItemButton>
-                          );
-                        })}
-                      </Collapse>
-                    </Box>
-                  );
-                })}
-              </Collapse>
-            </Box>
-          );
-        })}
-        {isFiltering && filteredDomains.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
-            Aucune statistique ne correspond à « {normalizedSearch} ».
-          </Typography>
-        ) : null}
-      </List>
-    </>
-  );
+  const menuDomain = domainMenu?.domain;
 
   return (
-    <Box ref={containerRef} sx={{ display: 'flex', height: '100%', minHeight: 0 }}>
-      {isNarrow ? (
-        <Drawer anchor="left" open={drawerOpen} onClose={() => setUiState((prev) => ({ ...prev, drawerOpen: false }))}>
-          <Box sx={{ width: SIDEBAR_WIDTH, display: 'flex', flexDirection: 'column', height: '100%' }}>
-            {sidebarContent}
-          </Box>
-        </Drawer>
-      ) : (
-        <Box
-          sx={{
-            width: SIDEBAR_WIDTH,
-            flexShrink: 0,
-            borderRight: '1px solid',
-            borderColor: 'divider',
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: 0,
-          }}
-        >
-          {sidebarContent}
-        </Box>
-      )}
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      {/* Barre des domaines : chaque bouton ouvre le menu de ses themes et types. */}
+      <Box
+        component="nav"
+        aria-label="Domaines de statistiques"
+        sx={{
+          display: 'flex',
+          gap: 1,
+          px: 2,
+          py: 1,
+          overflowX: 'auto',
+          flexShrink: 0,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        {STAT_DOMAINS.map((domain) => {
+          const active = selected?.domainKey === domain.key;
+          const open = menuDomain?.key === domain.key;
+          return (
+            <Button
+              key={domain.key}
+              size="small"
+              variant={active ? 'contained' : 'outlined'}
+              color={active ? 'primary' : 'inherit'}
+              startIcon={domain.icon}
+              endIcon={<ExpandMoreRoundedIcon sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />}
+              sx={{ flexShrink: 0, color: active ? undefined : 'text.primary', borderColor: active ? undefined : 'divider' }}
+              aria-haspopup="menu"
+              aria-expanded={open ? 'true' : undefined}
+              onClick={(event) => setDomainMenu({ anchorEl: event.currentTarget, domain })}
+            >
+              {domain.label}
+            </Button>
+          );
+        })}
+      </Box>
 
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {isNarrow ? (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <IconButton size="small" onClick={() => setUiState((prev) => ({ ...prev, drawerOpen: true }))} aria-label="Ouvrir le menu des statistiques">
-              <MenuRoundedIcon fontSize="small" />
-            </IconButton>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              Statistiques
-            </Typography>
-          </Stack>
-        ) : null}
+      <Menu
+        anchorEl={domainMenu?.anchorEl ?? null}
+        open={Boolean(domainMenu)}
+        onClose={() => setDomainMenu(null)}
+        slotProps={{
+          list: { 'aria-label': menuDomain ? `Statistiques ${menuDomain.label}` : undefined, dense: true },
+          paper: { sx: { maxHeight: '70vh', minWidth: 240 } },
+        }}
+      >
+        {/* Enfants directs du Menu (pas de Fragment) pour que la navigation clavier de MenuList atteigne chaque entree. */}
+        {menuDomain?.themes.flatMap((theme, themeIndex) => {
+          const items = themeIndex > 0 ? [<Divider key={`${theme.key}-divider`} />] : [];
+          if (!theme.types) {
+            // Theme "feuille" : clic direct ouvre la stat.
+            items.push(
+              <MenuItem
+                key={theme.key}
+                selected={isSelected(menuDomain.key, theme.key, theme.key)}
+                onClick={() => selectStat(menuDomain.key, theme.key, theme.key)}
+                sx={{ fontWeight: 700 }}
+              >
+                {theme.label}
+              </MenuItem>,
+            );
+            return items;
+          }
+          items.push(
+            <ListSubheader key={`${theme.key}-header`} sx={{ fontWeight: 700, lineHeight: '32px', color: 'text.primary' }}>
+              {theme.label}
+            </ListSubheader>,
+            ...theme.types.map((type) => (
+              <MenuItem
+                key={`${theme.key}/${type.key}`}
+                selected={isSelected(menuDomain.key, theme.key, type.key)}
+                onClick={() => selectStat(menuDomain.key, theme.key, type.key)}
+                aria-label={`${theme.label} : ${type.label}`}
+                sx={{ pl: 4 }}
+              >
+                {type.label}
+              </MenuItem>
+            )),
+          );
+          return items;
+        })}
+      </Menu>
+
+      <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {selected && selectedDomain && selectedTheme && (selectedType || !selectedTheme.types) ? (
           <>
             <Stack
@@ -331,7 +181,7 @@ export function StatistiquesPage({ publicMode = false }: { publicMode?: boolean 
             <Stack spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
               <BarChartRoundedIcon sx={{ fontSize: 40 }} />
               <Typography variant="body2">
-                Sélectionnez une statistique dans le menu à gauche.
+                Choisissez une statistique dans la barre ci-dessus.
               </Typography>
             </Stack>
           </Box>
