@@ -13,6 +13,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArbitreIdentityDisplay } from '../../components/ArbitreIdentityDisplay';
 import { formatDateShort } from '../../components/dateUtils';
 import { formatUserHeure } from '../../components/heureTimeZone';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { PitchField, PitchPlayerAvatar, PitchPlayerMarker, PitchSlotShell } from '../../components/PitchField';
@@ -292,7 +293,7 @@ export function RencontrePublicPage() {
 
     {tab === 'resume' ? <Card><CardContent><Typography sx={{ whiteSpace: 'pre-wrap' }} color={detail.COMMENT ? 'text.primary' : 'text.secondary'}>{detail.COMMENT || 'Aucun résumé pour cette rencontre.'}</Typography></CardContent></Card> : null}
 
-    {tab === 'programme' ? <Card><CardContent>{sectionErrors.programme ? <SectionErrorMessage label="le programme du tour" /> : <Box sx={{ height: 420 }}><MatchDataGrid rows={programme} columns={matchColumns} getRowId={(row) => row.RECLEUNIK} disableRowSelectionOnClick disableColumnMenu density="compact" pageSizeOptions={[10, 25, 50]} /></Box>}{sectionErrors.participants ? <Typography variant="caption" color="text.secondary">Impossible de charger les participants du tour.</Typography> : null}{participants.length ? <Typography variant="caption" color="text.secondary">{participants.length} participants au tour</Typography> : null}</CardContent></Card> : null}
+    {tab === 'programme' ? <Card><CardContent>{sectionErrors.programme ? <SectionErrorMessage label="le programme du tour" /> : <FillHeightBox><MatchDataGrid rows={programme} columns={matchColumns} getRowId={(row) => row.RECLEUNIK} disableRowSelectionOnClick disableColumnMenu density="compact" pageSizeOptions={[10, 25, 50]} /></FillHeightBox>}{sectionErrors.participants ? <Typography variant="caption" color="text.secondary">Impossible de charger les participants du tour.</Typography> : null}{participants.length ? <Typography variant="caption" color="text.secondary">{participants.length} participants au tour</Typography> : null}</CardContent></Card> : null}
 
     {tab === 'classement' && isLigueTour ? (
       <TourClassementCard

@@ -33,6 +33,7 @@ import { AppFeedbackSnackbar } from '../../components/AppFeedbackSnackbar';
 import type { FeedbackMessage } from '../../components/AppFeedbackSnackbar';
 import { DataGrid } from '@mui/x-data-grid';
 import type { GridColDef } from '@mui/x-data-grid';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { DateInputField } from '../../components/DateInputField';
 import { addDaysIso, formatDateShort, isoDateOrNull } from '../../components/dateUtils';
 import { useInvalidDateFields } from '../../components/useInvalidDateFields';
@@ -1562,7 +1563,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
               <Typography variant="body2" color="text.secondary">Aucune autre rencontre pour ce tour et cette circonstance.</Typography>
             ) : null}
             {!tourMatchesLoading && tourMatches.length > 0 ? (
-              <Box sx={{ height: 260 }}>
+              <FillHeightBox>
                 <DataGrid
                   rows={resolvedTourMatches}
                   columns={programmeColumns}
@@ -1586,7 +1587,7 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
                     '& .MuiDataGrid-row.status-non-jouee .MuiDataGrid-cell': { color: 'text.disabled' },
                   }}
                 />
-              </Box>
+              </FillHeightBox>
             ) : null}
           </Stack>
         </Box>

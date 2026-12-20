@@ -27,6 +27,7 @@ import type { FeedbackMessage } from '../../components/AppFeedbackSnackbar';
 import { DateGridEditor } from '../../components/DateGridEditor';
 import { EntityDataGrid } from '../../components/EntityDataGrid';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { formatDateShort } from '../../components/dateUtils';
 import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
@@ -730,7 +731,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
                     Rencontres du tour sélectionné
                   </Typography>
 
-                  <Box sx={{ height: 380 }}>
+                  <FillHeightBox minHeight={380}>
                     <MatchDataGrid
                       rows={orderedMatchRows}
                       columns={matchColumns}
@@ -751,7 +752,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
                       density="compact"
                       pageSizeOptions={[10, 25, 50]}
                     />
-                  </Box>
+                  </FillHeightBox>
                 </Stack>
               </Box>
 

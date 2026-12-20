@@ -56,14 +56,6 @@ export function isDefaultHeureSortModel(sortModel: GridSortModel): boolean {
 }
 
 /** Approximate grid height so the compact match list fits its rows without inner scrolling. */
-export function estimateCompactGridHeight(rowCount: number): number {
-  const visibleRows = Math.max(rowCount, 1);
-  // Approximate DataGrid chrome in compact density (header + footer + paddings).
-  const estimatedGridChrome = 116;
-  const estimatedRowHeight = 33;
-  return Math.max(150, estimatedGridChrome + (visibleRows * estimatedRowHeight));
-}
-
 export function getInitialCalendrierDate(): string {
   const fallback = toLocalIsoDate(new Date());
   if (typeof window === 'undefined') {

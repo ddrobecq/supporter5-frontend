@@ -11,6 +11,7 @@ import { useDepsChanged } from '../../lib/useDepsChanged';
 import { useParams } from 'react-router-dom';
 import { EntityImageFrame } from '../../components/EntityImageFrame';
 import { EntityDataGrid } from '../../components/EntityDataGrid';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { NatioFlag } from '../../components/NatioFlag';
 import { PublicErrorState, PublicLoadingState, PublicNotFoundState } from '../../components/PublicPageState';
 import { isAbortError, isNotFoundError } from '../../lib/httpErrors';
@@ -188,7 +189,7 @@ export function JoueurPublicPage() {
           {profile.COMMENT ? <Typography color="text.secondary">{normalizeText(profile.COMMENT)}</Typography> : null}
         </Stack></CardContent></Card>
       ) : null}
-      {tab === 'historique' ? <Card><CardContent><Box sx={{ height: 420 }}><EntityDataGrid rows={history} columns={historyColumns} loading={historyLoading} selection={[]} onSelectionChange={() => undefined} getRowId={(row) => row.JOCLEUNIK} pageSizeOptions={[10, 25, 50]} /></Box></CardContent></Card> : null}
+      {tab === 'historique' ? <Card><CardContent><FillHeightBox><EntityDataGrid rows={history} columns={historyColumns} loading={historyLoading} selection={[]} onSelectionChange={() => undefined} getRowId={(row) => row.JOCLEUNIK} pageSizeOptions={[10, 25, 50]} /></FillHeightBox></CardContent></Card> : null}
       {tab === 'matches' ? <Card><CardContent><JoueurMatchesTab joueurId={joueurId} active /></CardContent></Card> : null}
       {tab === 'contrat' ? <Card><CardContent><JoueurContractsTimeline rows={contracts} /></CardContent></Card> : null}
     </Stack>

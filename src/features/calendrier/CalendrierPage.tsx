@@ -22,7 +22,6 @@ import { emitTabOpen } from '../../lib/useTabMetaEvents';
 import {
   buildClassementBlockLabel,
   DEFAULT_SORT_MODEL,
-  estimateCompactGridHeight,
   getSortedRows,
   isDefaultHeureSortModel,
   isProgrammedEncounter,
@@ -52,7 +51,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
 
   const isDefaultHeureSort = isDefaultHeureSortModel(sortModel);
   const orderedRows = useMemo(() => getSortedRows(rows, sortModel), [rows, sortModel]);
-  const compactMatchListHeight = useMemo(() => estimateCompactGridHeight(rows.length), [rows.length]);
   const isSelectedProgrammedEncounter = useMemo(() => isProgrammedEncounter(selectedRow), [selectedRow]);
   const activeTourId = useMemo(() => resolveRowTourId(selectedRow), [selectedRow]);
   const classementBlockLabel = useMemo(
@@ -135,11 +133,12 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
 
           {error ? <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert> : null}
 
-            <Box sx={{ mt: 2, height: compactMatchListHeight, minHeight: 150 }}>
+          <Box sx={{ mt: 2 }}>
             <MatchDataGrid
               rows={rows}
               columns={columns}
               loading={loading}
+              autoHeight
               rowSaveStatusMap={editing.rowSaveStatus}
               sortModel={sortModel}
               onSortModelChange={(model) => setSortModel(model)}

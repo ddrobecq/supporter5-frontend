@@ -1,8 +1,9 @@
-import { Alert, Box, Link, Stack, Typography } from '@mui/material';
+import { Alert, Link, Stack, Typography } from '@mui/material';
 import type { GridColDef, GridRowId } from '@mui/x-data-grid';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClubCell } from '../../components/ClubCell';
 import { EntityDataGrid } from '../../components/EntityDataGrid';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { toErrorMessage } from '../../components/useEntityPage';
 import { isAbortError } from '../../lib/httpErrors';
 import { useDepsChanged } from '../../lib/useDepsChanged';
@@ -168,9 +169,9 @@ export function EpreuvePalmaresGrid({ epreuveId, highlightCompetitionId }: Epreu
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
         <Stack spacing={0.75} sx={{ flex: 3, minWidth: 0 }}>
           <Typography variant="subtitle1" sx={gridTitleSx}>Palmarès</Typography>
-          <Box
+          <FillHeightBox
+            minHeight={480}
             sx={{
-              height: 480,
               '& .MuiDataGrid-cell': { py: 0.75, display: 'flex', alignItems: 'center' },
               [`& .${HIGHLIGHT_ROW_CLASS}`]: { bgcolor: 'action.selected', fontWeight: 700 },
             }}
@@ -186,11 +187,11 @@ export function EpreuvePalmaresGrid({ epreuveId, highlightCompetitionId }: Epreu
               getRowHeight={getAutoRowHeight}
               pageSizeOptions={[25, 50, 100]}
             />
-          </Box>
+          </FillHeightBox>
         </Stack>
         <Stack spacing={0.75} sx={{ flex: 2, minWidth: 0 }}>
           <Typography variant="subtitle1" sx={gridTitleSx}>Clubs les plus titrés</Typography>
-          <Box sx={{ height: 480 }}>
+          <FillHeightBox minHeight={480}>
             <EntityDataGrid
               rows={rankingRows}
               columns={rankingColumns}
@@ -200,7 +201,7 @@ export function EpreuvePalmaresGrid({ epreuveId, highlightCompetitionId }: Epreu
               onSelectionChange={setRankingSelection}
               pageSizeOptions={[25, 50, 100]}
             />
-          </Box>
+          </FillHeightBox>
         </Stack>
       </Stack>
     </Stack>

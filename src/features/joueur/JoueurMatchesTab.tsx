@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CompetLogoCell } from '../../components/CompetLogoCell';
 import { formatDateShort } from '../../components/dateUtils';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
+import { FillHeightBox } from '../../components/FillHeightBox';
 import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
 import { toErrorMessage } from '../../components/useEntityPage';
@@ -177,7 +178,7 @@ export function JoueurMatchesTab({ joueurId, active }: JoueurMatchesTabProps) {
             </Typography>
           </Box>
         ) : (
-          <Box sx={{ height: 400, width: '100%' }}>
+          <FillHeightBox>
             <MatchDataGrid
               rows={sortedMatches}
               columns={columns}
@@ -188,7 +189,7 @@ export function JoueurMatchesTab({ joueurId, active }: JoueurMatchesTabProps) {
               density="compact"
               pageSizeOptions={[25, 50]}
             />
-          </Box>
+          </FillHeightBox>
         )}
       </Stack>
     </Box>
