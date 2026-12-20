@@ -48,9 +48,12 @@ export function ClubMatchStatsPanel({ matches, clubId }: ClubMatchStatsPanelProp
       const gc = isHome ? (row.BUTEXT ?? 0) : (row.BUTDOM ?? 0);
       goalsFor += gf;
       goalsAgainst += gc;
-      if (gf > gc) wins += 1;
-      else if (gf === gc) draws += 1;
-      else losses += 1;
+    }
+    // Outcome comes from the back (single rule: admin decision, goals, penalties); never computed here.
+    for (const row of matches) {
+      if (row.RESULTAT === 'V') wins += 1;
+      else if (row.RESULTAT === 'N') draws += 1;
+      else if (row.RESULTAT === 'D') losses += 1;
     }
     return { played: completed.length, wins, draws, losses, goalsFor, goalsAgainst };
   }, [matches, clubId]);

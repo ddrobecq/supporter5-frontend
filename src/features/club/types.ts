@@ -52,6 +52,8 @@ export interface ClubMatchRow {
   TABEXT: number;
   DOM_QUALIFIE?: number;
   EXT_QUALIFIE?: number;
+  /** Outcome from the page club's perspective, computed by the back; absent when not counted. */
+  RESULTAT?: 'V' | 'N' | 'D' | null;
   ETAT: number;
 }
 
