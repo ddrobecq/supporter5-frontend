@@ -215,7 +215,7 @@ export function ClassementClubCell({
 }
 
 /** Competition logo shown before the card title; renders nothing when the competition has no logo. */
-function TitleCompetLogo({ competitionId }: { competitionId: number }) {
+export function TitleCompetLogo({ competitionId }: { competitionId: number }) {
   const { src } = useEntityImage('competition', competitionId);
   if (!src) return null;
   return (

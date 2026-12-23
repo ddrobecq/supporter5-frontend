@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Alert,
@@ -28,6 +28,8 @@ interface CompetitionTableauViewProps {
   onOpenTour?: (tourId: number) => void
   /** Changing this value re-fetches the data. */
   reloadKey?: number
+  /** Tie to emphasize and scroll into the center of the view: tour and both club ids, in any order. */
+  focus?: { tourId: number; clubIds: [string, string] }
 }
 
 const ZOOMS = [60, 80, 100] as const
@@ -43,6 +45,56 @@ function treeTies(stage: TreeStage): TieView[] {
     ...(stage.third ? [stage.third] : []),
     ...stage.outside.flatMap((o) => o.ties),
   ]
+}
+
+function stageTies(stage: Stage): TieView[] {
+  if (stage.kind === 'tree') return treeTies(stage)
+  if (stage.kind === 'lanes') {
+    return stage.lanes.flatMap((lane) => [...(lane.finalTree ? treeTies(lane.finalTree) : []), ...(lane.barrage?.ties ?? [])])
+  }
+  return []
+}
+
+/** Key of the tie of `tourId` opposing both clubs (in any order), or null. Empty club ids never match. */
+function findTieKey(data: CompetitionTableau, tourId: number, clubA: string, clubB: string): string | null {
+  if (!clubA || !clubB) return null
+  for (const stage of data.stages) {
+    const found = stageTies(stage).find((tie) => {
+      if (tie.tourId !== tourId) return false
+      const [x, y] = tie.lines.map((l) => l.clubId.trim())
+      return (x === clubA && y === clubB) || (x === clubB && y === clubA)
+    })
+    if (found) return found.key
+  }
+  return null
+}
+
+function isScrollable(overflow: string): boolean {
+  return overflow === 'auto' || overflow === 'scroll'
+}
+
+/**
+ * Centers `el` in each scrollable ancestor up to the first scrollable ancestor outside `container`.
+ * Scroll offsets are set manually so that the window itself never scrolls.
+ */
+function centerInScrollAncestors(el: HTMLElement, container: HTMLElement): void {
+  let passedContainer = false
+  for (let node = el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    if (node === container) passedContainer = true
+    const style = window.getComputedStyle(node)
+    const scrollX = isScrollable(style.overflowX) && node.scrollWidth > node.clientWidth
+    const scrollY = isScrollable(style.overflowY) && node.scrollHeight > node.clientHeight
+    if (!scrollX && !scrollY) continue
+    const elRect = el.getBoundingClientRect()
+    const nodeRect = node.getBoundingClientRect()
+    if (scrollX) {
+      node.scrollLeft += elRect.left + elRect.width / 2 - (nodeRect.left + node.clientLeft + node.clientWidth / 2)
+    }
+    if (scrollY) {
+      node.scrollTop += elRect.top + elRect.height / 2 - (nodeRect.top + node.clientTop + node.clientHeight / 2)
+    }
+    if (passedContainer && node !== container) return
+  }
 }
 
 function stageClubNames(stage: Stage): { id: string; name: string }[] {
@@ -72,7 +124,7 @@ function stageTitle(stage: Stage): string {
   return stage.title
 }
 
-function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: CompetitionTableauViewProps) {
+function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey, focus }: CompetitionTableauViewProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [data, setData] = useState<CompetitionTableau | null>(null)
@@ -81,6 +133,7 @@ function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: Co
   const [zoom, setZoom] = useState<number>(100)
   const [highlight, setHighlight] = useState(true)
   const [startDepth, setStartDepth] = useState<number | undefined>(undefined)
+  const containerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -110,6 +163,21 @@ function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: Co
     [data],
   )
 
+  const focusTourId = focus?.tourId
+  const focusClubA = focus?.clubIds[0].trim() ?? ''
+  const focusClubB = focus?.clubIds[1].trim() ?? ''
+  const focusedTieKey = useMemo(
+    () => (data && focusTourId !== undefined ? findTieKey(data, focusTourId, focusClubA, focusClubB) : null),
+    [data, focusTourId, focusClubA, focusClubB],
+  )
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || focusedTieKey === null) return
+    const el = container.querySelector<HTMLElement>(`[data-tie-key="${CSS.escape(focusedTieKey)}"]`)
+    if (el) centerInScrollAncestors(el, container)
+  }, [data, focusedTieKey, zoom, startDepth])
+
   const issueTexts = useMemo(() => {
     const map = new Map<string, string[]>()
     for (const issue of data?.issues ?? []) {
@@ -136,7 +204,7 @@ function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: Co
   const lastLevel = filterStage ? filterStage.rounds.length - 1 : 0
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box ref={containerRef} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
         <ToggleButtonGroup
           size="small"
@@ -233,6 +301,7 @@ function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: Co
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
                 onOpenTour={onOpenTour}
+                focusedTieKey={focusedTieKey}
               />
             )}
             {stage.kind === 'lanes' && (
@@ -246,6 +315,7 @@ function TableauContent({ competitionId, showIssues, onOpenTour, reloadKey }: Co
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
                 onOpenTour={onOpenTour}
+                focusedTieKey={focusedTieKey}
               />
             )}
           </Paper>

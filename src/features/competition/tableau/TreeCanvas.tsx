@@ -17,6 +17,7 @@ interface TreeCanvasProps {
   idEpreuve: number
   onOpenRencontre: (id: number) => void
   onOpenTour?: (tourId: number) => void
+  focusedTieKey?: string | null
 }
 
 const LINE_COLOR = '#9aa7b6'
@@ -56,7 +57,7 @@ function TourTitle({ label, tourId, onOpenTour, sx }: TourTitleProps) {
   )
 }
 
-export function TreeCanvas({ stage, startDepth, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre, onOpenTour }: TreeCanvasProps) {
+export function TreeCanvas({ stage, startDepth, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre, onOpenTour, focusedTieKey = null }: TreeCanvasProps) {
   const layout = useMemo(() => layoutTree(stage, { startDepth }), [stage, startDepth])
 
   return (
@@ -117,6 +118,7 @@ export function TreeCanvas({ stage, startDepth, zoom, highlight, showIssues, iss
                 issueTexts={issueTexts}
                 variant={b.variant}
                 onOpen={onOpenRencontre}
+                focused={b.tie.key === focusedTieKey}
               />
             </Box>
           ))}
@@ -144,6 +146,7 @@ export function TreeCanvas({ stage, startDepth, zoom, highlight, showIssues, iss
                       issueTexts={issueTexts}
                       variant="normal"
                       onOpen={onOpenRencontre}
+                      focused={tie.key === focusedTieKey}
                     />
                   </Box>
                 ))}

@@ -15,9 +15,10 @@ interface LanesStageViewProps {
   idEpreuve: number
   onOpenRencontre: (id: number) => void
   onOpenTour?: (tourId: number) => void
+  focusedTieKey?: string | null
 }
 
-export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre, onOpenTour }: LanesStageViewProps) {
+export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts, supportedClubId, idEpreuve, onOpenRencontre, onOpenTour, focusedTieKey = null }: LanesStageViewProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {stage.lanes.map(({ league, finalTree, barrage }) => (
@@ -63,6 +64,7 @@ export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts,
                       issueTexts={issueTexts}
                       variant="normal"
                       onOpen={onOpenRencontre}
+                      focused={tie.key === focusedTieKey}
                     />
                   </Box>
                 ))}
@@ -84,6 +86,7 @@ export function LanesStageView({ stage, zoom, highlight, showIssues, issueTexts,
                 idEpreuve={idEpreuve}
                 onOpenRencontre={onOpenRencontre}
                 onOpenTour={onOpenTour}
+                focusedTieKey={focusedTieKey}
               />
             </Box>
           )}

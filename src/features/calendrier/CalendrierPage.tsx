@@ -10,12 +10,14 @@ import {
   IconButton,
   Stack,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { CalendarDateNavigator } from './CalendarDateNavigator';
 import { entityPath } from '../../lib/entityNavigation';
 import { isHttpUrl } from '../../lib/safeUrl';
-import { TourClassementCard, type TourClassementCardHandle } from './TourClassementCard';
+import { TitleCompetLogo, TourClassementCard, type TourClassementCardHandle } from './TourClassementCard';
+import { CompetitionTableauView } from '../competition/tableau/CompetitionTableauView';
 import type { CalendrierRow } from './types';
 import { rowStatusClass } from '../../lib/matchStatus';
 import { emitTabOpen } from '../../lib/useTabMetaEvents';
@@ -45,9 +47,11 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
     selectedRowId,
     setSelectedRowId,
     selectedRow,
+    refreshQualifiedFlags,
   } = useCalendrierDay();
   const [sortModel, setSortModel] = useState(DEFAULT_SORT_MODEL);
   const classementCardRef = useRef<TourClassementCardHandle | null>(null);
+  const [tableauReloadKey, setTableauReloadKey] = useState(0);
 
   const isDefaultHeureSort = isDefaultHeureSortModel(sortModel);
   const orderedRows = useMemo(() => getSortedRows(rows, sortModel), [rows, sortModel]);
@@ -73,6 +77,16 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
   const competitionId = Number(selectedRow?.COCLEUNIK ?? 0);
   const competitionWebUrl = String(selectedRow?.CO_WEB ?? '').trim();
   const canOpenCompetitionWeb = useMemo(() => isHttpUrl(competitionWebUrl), [competitionWebUrl]);
+  const hasCompetition = Number.isInteger(competitionId) && competitionId > 0;
+  // Elimination tour (TYPE_TOUR 2): the match is shown in the competition's Tableau instead of a ranking.
+  const showTableau = Number(selectedRow?.TYPE_TOUR ?? 1) === 2 && hasCompetition;
+  const tableauFocusTourId = activeTourId ?? 0;
+  const tableauFocusHome = String(selectedRow?.DOMICILE ?? '');
+  const tableauFocusAway = String(selectedRow?.EXTERIEUR ?? '');
+  const tableauFocus = useMemo(
+    () => ({ tourId: tableauFocusTourId, clubIds: [tableauFocusHome, tableauFocusAway] as [string, string] }),
+    [tableauFocusTourId, tableauFocusHome, tableauFocusAway],
+  );
 
   const openCompetitionTab = () => {
     if (!Number.isInteger(competitionId) || competitionId <= 0) {
@@ -95,6 +109,16 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
 
   // A saved status/score may change the ranking of the tour currently displayed.
   const refreshClassementIfActive = (row: CalendrierRow): void => {
+    // Elimination tour: the qualified club (bold in the grid) is computed by the back.
+    if (Number(row.TYPE_TOUR ?? 1) === 2) {
+      refreshQualifiedFlags();
+    }
+    if (showTableau) {
+      if (Number(row.COCLEUNIK ?? 0) === competitionId) {
+        setTableauReloadKey((key) => key + 1);
+      }
+      return;
+    }
     if (activeTourId != null && Number(row.TUCLEUNIK) === activeTourId) {
       classementCardRef.current?.refresh();
     }
@@ -107,6 +131,37 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
     setSelectedRowId,
     onResultSaved: refreshClassementIfActive,
   });
+
+  const competitionActions = (
+    <>
+      <Tooltip title="Ouvrir la fiche de la compétition">
+        <span>
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={openCompetitionTab}
+            disabled={competitionId <= 0}
+            aria-label="Ouvrir la fiche de la compétition"
+          >
+            <EmojiEventsRoundedIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title="Ouvrir le site de la compétition">
+        <span>
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={openCompetitionWeb}
+            disabled={!canOpenCompetitionWeb}
+            aria-label="Ouvrir le site de la compétition"
+          >
+            <OpenInNewRoundedIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
+    </>
+  );
 
   const columns = useCalendrierColumns({
     readOnly,
@@ -166,7 +221,33 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
         </CardContent>
       </Card>
 
-      {displayedActiveTourId !== null ? (
+      {showTableau ? (
+        <Card>
+          <CardContent>
+            <Stack spacing={1.25}>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+                  <TitleCompetLogo competitionId={competitionId} />
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {classementBlockLabel || 'Tableau de la compétition'}
+                  </Typography>
+                </Stack>
+                <Stack direction="row" spacing={0.25}>
+                  {competitionActions}
+                </Stack>
+              </Stack>
+              <Box sx={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                <CompetitionTableauView
+                  competitionId={competitionId}
+                  showIssues={false}
+                  focus={tableauFocus}
+                  reloadKey={tableauReloadKey}
+                />
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      ) : displayedActiveTourId !== null ? (
         <TourClassementCard
           ref={classementCardRef}
           tourId={displayedActiveTourId}
@@ -175,36 +256,7 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
           title={classementBlockLabel || 'Classement du tour'}
           competitionId={competitionId > 0 ? competitionId : undefined}
           onOpenClub={openClub}
-          actions={
-            <>
-              <Tooltip title="Ouvrir la fiche de la compétition">
-                <span>
-                  <IconButton
-                    size="small"
-                    color="primary"
-                    onClick={openCompetitionTab}
-                    disabled={competitionId <= 0}
-                    aria-label="Ouvrir la fiche de la compétition"
-                  >
-                    <EmojiEventsRoundedIcon fontSize="small" />
-                  </IconButton>
-                </span>
-              </Tooltip>
-              <Tooltip title="Ouvrir le site de la compétition">
-                <span>
-                  <IconButton
-                    size="small"
-                    color="primary"
-                    onClick={openCompetitionWeb}
-                    disabled={!canOpenCompetitionWeb}
-                    aria-label="Ouvrir le site de la compétition"
-                  >
-                    <OpenInNewRoundedIcon fontSize="small" />
-                  </IconButton>
-                </span>
-              </Tooltip>
-            </>
-          }
+          actions={competitionActions}
         />
       ) : null}
     </Stack>

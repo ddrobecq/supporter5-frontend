@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { fetchCalendarByDate } from './calendrierApi';
 import { CALENDRIER_DATE_STORAGE_KEY, getInitialCalendrierDate } from './calendrierUtils';
@@ -15,6 +15,8 @@ export function useCalendrierDay() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | number | null>(null);
+  // Current date, read by async refreshes to drop results of a day no longer displayed.
+  const dateRef = useRef(date);
 
   // Loading flags are set while rendering, on the same dependency as the fetch effect below.
   const dateChanged = useDepsChanged([date]);
@@ -37,6 +39,38 @@ export function useCalendrierDay() {
 
     return () => controller.abort();
   }, [date]);
+
+  useEffect(() => {
+    dateRef.current = date;
+  }, [date]);
+
+  /**
+   * Re-fetches the current day (without the loading state) and merges only the qualified flags
+   * computed by the back into the existing rows, so an edit in progress on another row is kept.
+   */
+  const refreshQualifiedFlags = useCallback((): void => {
+    const requestedDate = dateRef.current;
+    void Promise.all(getParisDatesForUserDay(requestedDate).map((parisDate) => fetchCalendarByDate(parisDate)))
+      .then((pages) => {
+        if (dateRef.current !== requestedDate) return;
+        const freshById = new Map(selectUserDayRows(pages, requestedDate).map((row) => [String(row.RECLEUNIK), row]));
+        setRows((prev) => {
+          let changed = false;
+          const next = prev.map((row) => {
+            const fresh = freshById.get(String(row.RECLEUNIK));
+            if (!fresh || (fresh.DOM_QUALIFIE === row.DOM_QUALIFIE && fresh.EXT_QUALIFIE === row.EXT_QUALIFIE)) return row;
+            changed = true;
+            return { ...row, DOM_QUALIFIE: fresh.DOM_QUALIFIE, EXT_QUALIFIE: fresh.EXT_QUALIFIE };
+          });
+          return changed ? next : prev;
+        });
+      })
+      .catch((err: unknown) => {
+        if ((err as { code?: string })?.code === 'ERR_CANCELED') return;
+        if (dateRef.current !== requestedDate) return;
+        setError('Impossible de rafraîchir les clubs qualifiés.');
+      });
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -72,5 +106,6 @@ export function useCalendrierDay() {
     selectedRowId,
     setSelectedRowId,
     selectedRow,
+    refreshQualifiedFlags,
   };
 }

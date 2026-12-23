@@ -14,6 +14,8 @@ interface TieBoxProps {
   issueTexts: ReadonlyMap<string, string[]>
   variant: 'normal' | 'final' | 'third'
   onOpen: (rencontreId: number) => void
+  /** Emphasizes the tie (e.g. the match selected in the calendar). */
+  focused?: boolean
 }
 
 const GOLD = '#b8860b'
@@ -76,7 +78,7 @@ function TieLineRow({ line, isFinal, supported, bad }: { line: TieLine; isFinal:
   )
 }
 
-function TieBoxBase({ tie, supportedClubId, highlight, showIssues, issueTexts, variant, onOpen }: TieBoxProps) {
+function TieBoxBase({ tie, supportedClubId, highlight, showIssues, issueTexts, variant, onOpen, focused = false }: TieBoxProps) {
   const theme = useTheme()
   const supported = highlight && tie.lines.some((l) => l.clubId === supportedClubId)
   const bad = showIssues && (tie.hasIssue || tie.lines.some((l) => l.issue !== null))
@@ -96,6 +98,10 @@ function TieBoxBase({ tie, supportedClubId, highlight, showIssues, issueTexts, v
     borderColor = 'primary.main'
     boxShadow = `0 0 0 2px ${theme.palette.primary.main}40`
   }
+  if (focused) {
+    borderColor = 'secondary.main'
+    boxShadow = `0 0 0 3px ${theme.palette.secondary.main}66, 0 4px 14px ${theme.palette.secondary.main}55`
+  }
   if (bad) {
     borderColor = ISSUE
     boxShadow = `0 0 0 2px ${ISSUE}40`
@@ -103,6 +109,7 @@ function TieBoxBase({ tie, supportedClubId, highlight, showIssues, issueTexts, v
 
   const content = (
     <ButtonBase
+      data-tie-key={tie.key}
       aria-disabled={rencontreId === null}
       disableRipple={rencontreId === null}
       onClick={() => {
@@ -116,7 +123,7 @@ function TieBoxBase({ tie, supportedClubId, highlight, showIssues, issueTexts, v
         textAlign: 'left',
         boxSizing: 'border-box',
         bgcolor: 'background.paper',
-        border: isFinal ? 2 : 1,
+        border: isFinal || focused ? 2 : 1,
         borderColor,
         borderRadius: '6px',
         fontSize: 13,
