@@ -5,11 +5,9 @@ import { Box } from '@mui/material';
 import { DataGrid, type DataGridProps, type GridRowParams, type GridValidRowModel } from '@mui/x-data-grid';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parisWallTimeToDate } from './heureTimeZone';
-import { entityPath } from '../lib/entityNavigation';
 import { useDepsChanged } from '../lib/useDepsChanged';
 import { MatchEtat } from '../lib/matchStatus';
-import { useLocation } from 'react-router-dom';
-import { emitTabOpen } from '../lib/useTabMetaEvents';
+import { useEntityOpener } from '../lib/useEntityOpener';
 
 type RowSaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 
@@ -48,7 +46,7 @@ interface MatchDataGridProps<R extends GridValidRowModel> extends DataGridProps<
 }
 
 export function MatchDataGrid<R extends GridValidRowModel>(props: MatchDataGridProps<R>) {
-  const location = useLocation();
+  const { openEntity } = useEntityOpener();
   const {
     sx,
     density = 'compact',
@@ -96,10 +94,7 @@ export function MatchDataGrid<R extends GridValidRowModel>(props: MatchDataGridP
     if (matchId === null || matchId === '') {
       return;
     }
-    const path = entityPath('rencontre', matchId, location.pathname);
-    const label = 'Rencontre';
-
-    emitTabOpen(path, label);
+    openEntity('rencontre', matchId, 'Rencontre');
   };
 
   const updateStatusAnchors = useCallback(() => {

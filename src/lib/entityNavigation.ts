@@ -35,6 +35,15 @@ export function entityPath(entity: PublicEntity, id: string | number, pathname: 
   return `${adminPrefixes[entity]}/${encodedId}`;
 }
 
+/** Query parameter of the Calendrier page selecting the displayed day (ISO `YYYY-MM-DD`). */
+export const CALENDRIER_DATE_PARAM = 'date';
+
+/** Calendrier page positioned on `isoDate`, in the space (public or admin) of `pathname`. */
+export function calendrierPath(isoDate: string, pathname: string): string {
+  const basePath = isPublicPath(pathname) ? '/calendrier' : '/admin/calendrier';
+  return `${basePath}?${CALENDRIER_DATE_PARAM}=${encodeURIComponent(isoDate)}`;
+}
+
 export function entityPathForPublicMode(entity: PublicEntity, id: string | number): string {
   return entityPath(entity, id, '/');
 }

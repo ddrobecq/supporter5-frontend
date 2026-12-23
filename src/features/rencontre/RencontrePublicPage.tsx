@@ -229,8 +229,7 @@ export function RencontrePublicPage() {
   const matchColumns = useMemo<GridColDef<TourMatchWithNamesRow>[]>(() => buildMatchGridColumns<TourMatchWithNamesRow>({
     date: { enabled: true, width: 110, sortable: true, renderCell: (row) => formatDateShort(getUserRowDateTime(row).date), sortComparator: compareUserRowDateTime },
     score: { mode: 'readonly' },
-    onClubClick: (id) => navigate(entityPathForPublicMode('club', id)),
-  }), [navigate]);
+  }), []);
 
   const homeName = detail?.DOMICILE_NOM_EFFECTIF || detail?.DOMICILE_ABREGE || '';
   const awayName = detail?.EXTERIEUR_NOM_EFFECTIF || detail?.EXTERIEUR_ABREGE || '';
@@ -301,7 +300,6 @@ export function RencontrePublicPage() {
         publicMode
         matchForGroup={{ DOMICILE: detail.DOMICILE, EXTERIEUR: detail.EXTERIEUR }}
         title={[detail.CIRC, detail.TOUR_NOM].filter((part) => String(part ?? '').trim()).join(' de ') || 'Classement du tour'}
-        onOpenClub={(clubId) => navigate(entityPathForPublicMode('club', clubId))}
       />
     ) : null}
   </Stack>;

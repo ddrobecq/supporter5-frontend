@@ -3,11 +3,10 @@ import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import { Avatar, Box, Card, CardContent, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { NatioFlag } from '../../components/NatioFlag';
 import { PublicErrorState, PublicLoadingState, PublicNotFoundState } from '../../components/PublicPageState';
 import { StructuredData } from '../../components/StructuredData';
-import { entityPathForPublicMode } from '../../lib/entityNavigation';
 import { isAbortError, isNotFoundError } from '../../lib/httpErrors';
 import { useEntityImage } from '../../lib/useEntityImage';
 import { useDepsChanged } from '../../lib/useDepsChanged';
@@ -35,7 +34,6 @@ function PalmareItem({ row }: { row: ClubPalmareRow }) {
 
 export function ClubPublicPage() {
   const { clubId = '' } = useParams<{ clubId?: string }>();
-  const navigate = useNavigate();
   const [profile, setProfile] = useState<ClubProfileRow | null>(null);
   const [names, setNames] = useState<ClubNameHistoryRow[]>([]);
   const [terrains, setTerrains] = useState<ClubTerrainHistoryRow[]>([]);
@@ -181,7 +179,6 @@ export function ClubPublicPage() {
                 filterClubName={matchFilterClubName}
                 onFilterChange={({ clubId: nextId, clubName: nextName }) => setMatchFilterOverride({ clubId: nextId, clubName: nextName })}
                 publicMode
-                onNavigateToClub={(id) => navigate(entityPathForPublicMode('club', id))}
               />
             )}
           </CardContent></Card>

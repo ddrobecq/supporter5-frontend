@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { type GridColDef, type GridRowId } from '@mui/x-data-grid';
 import { Box } from '@mui/material';
-import { ClubCell } from './ClubCell';
+import { MatchCircLinkCell, MatchClubLinkCell, MatchDateLinkCell, MatchScoreLinkCell } from './MatchGridLinkCells';
 import { ReadonlyScoreCell } from './ReadonlyScoreCell';
 import type { ScoreDraft } from '../features/calendrier/ScoreCell';
 import { ScoreCell } from '../features/calendrier/ScoreCell';
@@ -19,6 +19,8 @@ export interface MatchGridBaseRow {
   DATE?: string;
   CIRC?: string | null;
   CIRC_COMPLET?: string | null;
+  /** Competition of the match: the circumstance links to its record when > 0. */
+  COCLEUNIK?: number | null;
   DOMICILE?: string;
   EXTERIEUR?: string;
   DOMICILE_NOM?: string;
@@ -123,13 +125,14 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       width?: number;
       sortable?: boolean;
       renderCell: (row: R) => ReactNode;
+      /** The caller's cell edits the date on click: no Calendrier link on it. */
+      editable?: boolean;
       /** Row order used when the column is sorted (default: raw DATE value). */
       sortComparator?: (left: R, right: R) => number;
     };
     circ?: CircColumnConfig;
     domicileHeaderName?: string;
     exterieurHeaderName?: string;
-    onClubClick?: (clubId: string, clubName: string) => void;
   },
 ): GridColDef<R>[] {
   const columns: GridColDef<R>[] = [];
@@ -173,7 +176,9 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       minWidth: width,
       maxWidth: width,
       sortable: options.date.sortable ?? false,
-      renderCell: (params) => options.date!.renderCell(params.row),
+      renderCell: (params) => (options.date!.editable
+        ? options.date!.renderCell(params.row)
+        : <MatchDateLinkCell row={params.row}>{options.date!.renderCell(params.row)}</MatchDateLinkCell>),
       ...(options.date.sortComparator ? {
         sortComparator: (_left, _right, leftParams, rightParams) => options.date!.sortComparator!(
           leftParams.api.getRow(leftParams.id) as R,
@@ -225,6 +230,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       minWidth: width,
       maxWidth: width,
       sortable: options.circ.sortable ?? false,
+      renderCell: (params) => <MatchCircLinkCell row={params.row} text={String(params.row[field] ?? '')} />,
     });
   }
 
@@ -236,19 +242,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
     flex: 1,
     resizable: false,
     sortable: true,
-    renderCell: (params) => (
-      <ClubCell
-        clubId={String(params.row.DOMICILE ?? '')}
-        clubName={String(params.row.DOMICILE_NOM ?? '')}
-        alignRight
-        italic={
-          String(params.row.PADOMSource ?? '').trim().length > 0
-          && String(params.row.DOMICILE ?? '').trim().length === 0
-        }
-        bold={Number(params.row.DOM_QUALIFIE ?? 0) === 1}
-        onClick={String(params.row.DOMICILE ?? '').trim() ? () => options.onClubClick?.(String(params.row.DOMICILE), String(params.row.DOMICILE_NOM ?? '')) : undefined}
-      />
-    ),
+    renderCell: (params) => <MatchClubLinkCell row={params.row} side="home" />,
   });
 
   columns.push({
@@ -270,7 +264,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
       const row = params.row;
       if (options.score.mode === 'readonly') {
         const value = options.score.valueGetter ? options.score.valueGetter(row) : formatReadonlyScore(row);
-        return <ReadonlyScoreCell row={row} value={value} />;
+        return <MatchScoreLinkCell row={row}><ReadonlyScoreCell row={row} value={value} /></MatchScoreLinkCell>;
       }
       const editableScore = options.score as EditableScoreColumnConfig<R>;
       return (
@@ -298,18 +292,7 @@ export function buildMatchGridColumns<R extends MatchGridBaseRow>(
     flex: 1,
     resizable: false,
     sortable: true,
-    renderCell: (params) => (
-      <ClubCell
-        clubId={String(params.row.EXTERIEUR ?? '')}
-        clubName={String(params.row.EXTERIEUR_NOM ?? '')}
-        italic={
-          String(params.row.PAEXTSource ?? '').trim().length > 0
-          && String(params.row.EXTERIEUR ?? '').trim().length === 0
-        }
-        bold={Number(params.row.EXT_QUALIFIE ?? 0) === 1}
-        onClick={String(params.row.EXTERIEUR ?? '').trim() ? () => options.onClubClick?.(String(params.row.EXTERIEUR), String(params.row.EXTERIEUR_NOM ?? '')) : undefined}
-      />
-    ),
+    renderCell: (params) => <MatchClubLinkCell row={params.row} side="away" />,
   });
 
   return columns;

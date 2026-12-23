@@ -8,14 +8,12 @@ import type { CalendrierRow } from './types';
 export interface CalendrierColumnsOptions {
   readOnly: boolean;
   editing: CalendrierRowEditing;
-  openClub: (clubId: string, clubName: string) => void;
 }
 
 /** Calendar grid columns: editable status / time / score in admin mode, read-only in public mode. */
 export function useCalendrierColumns({
   readOnly,
   editing,
-  openClub,
 }: CalendrierColumnsOptions): GridColDef<CalendrierRow>[] {
   const {
     editingStatusRowId,
@@ -58,6 +56,5 @@ export function useCalendrierColumns({
       onMoveVertical: gridHandlers.moveScoreEditToAdjacentRow,
       onTabOut: gridHandlers.handleScoreTabOut,
     },
-    onClubClick: openClub,
-  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, openClub, readOnly, scoreDraft, statusDraft]);
+  }), [editingHeureRowId, editingScoreRowId, editingStatusRowId, gridHandlers, readOnly, scoreDraft, statusDraft]);
 }

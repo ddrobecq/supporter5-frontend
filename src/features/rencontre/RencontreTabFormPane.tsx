@@ -31,13 +31,14 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppFeedbackSnackbar } from '../../components/AppFeedbackSnackbar';
 import type { FeedbackMessage } from '../../components/AppFeedbackSnackbar';
-import { DataGrid } from '@mui/x-data-grid';
 import type { GridColDef } from '@mui/x-data-grid';
 import { FillHeightBox } from '../../components/FillHeightBox';
 import { DateInputField } from '../../components/DateInputField';
 import { addDaysIso, formatDateShort, isoDateOrNull } from '../../components/dateUtils';
 import { useInvalidDateFields } from '../../components/useInvalidDateFields';
-import { getUserRowDateTime } from '../../components/userRowDateTime';
+import { compareUserRowDateTime, getUserRowDateTime } from '../../components/userRowDateTime';
+import { MatchDataGrid } from '../../components/MatchDataGrid';
+import { buildMatchGridColumns } from '../../components/matchGridColumns';
 import { TimeInputField } from '../../components/TimeInputField';
 import { NumberField } from '../../components/NumberField';
 import { useDepsChanged } from '../../lib/useDepsChanged';
@@ -70,7 +71,7 @@ import { ArbitreIdentityDisplay } from '../../components/ArbitreIdentityDisplay'
 import { TerrainPickerDialog } from '../terrain/TerrainPickerDialog';
 import { ClubSelectionDialog } from '../competition/ClubSelectionDialog';
 import type { ClubGridRow } from '../club/types';
-import { isMatchPlayed, MATCH_STATUS_OPTIONS } from '../../lib/matchStatus';
+import { MATCH_STATUS_OPTIONS, rowStatusClass } from '../../lib/matchStatus';
 
 interface RencontreTabFormPaneProps {
   tabPath: string;
@@ -202,36 +203,6 @@ function getDraftSignature(draft: RencontreDraft, adminDecisionEnabled: boolean)
     domicileId: String(draft.domicileId ?? '').trim(),
     exterieurId: String(draft.exterieurId ?? '').trim(),
   });
-}
-
-function programmeRowStatusClass(etat: number): string {
-  switch (Number(etat)) {
-    case 2: return 'status-en-cours';
-    case 3: return 'status-terminee';
-    case 4: return 'status-non-jouee';
-    case 5: return 'status-programmee';
-    default: return 'status-en-attente';
-  }
-}
-
-function ProgrammeClubCell({ clubId, clubName, alignRight = false, bold = false }: { clubId: string; clubName: string; alignRight?: boolean; bold?: boolean }) {
-  const { src } = useEntityImage('club', clubId);
-  const logo = (
-    <Box sx={{ width: 22, height: 22, minWidth: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      {src
-        ? <Box component="img" src={src} alt={clubName} sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-        : <ShieldOutlinedIcon sx={{ fontSize: 18, color: 'text.disabled' }} />}
-    </Box>
-  );
-  return (
-    <Box sx={{ width: '100%', display: 'flex', justifyContent: alignRight ? 'flex-end' : 'flex-start' }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-        {alignRight
-          ? (<><Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'right', fontSize: '1.15rem', fontWeight: bold ? 700 : undefined }}>{clubName}</Box>{logo}</>)
-          : (<>{logo}<Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '1.15rem', fontWeight: bold ? 700 : undefined }}>{clubName}</Box></>)}
-      </Stack>
-    </Box>
-  );
 }
 
 function ClubInlineLine({
@@ -834,6 +805,11 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
       }),
     };
   }), [participantById, resolveProgrammedParticipantName, tourMatches]);
+  const programmeColumns = useMemo<GridColDef<TourMatchWithNamesRow>[]>(() => buildMatchGridColumns<TourMatchWithNamesRow>({
+    date: { enabled: true, width: 110, sortable: true, renderCell: (row) => formatDateShort(getUserRowDateTime(row).date), sortComparator: compareUserRowDateTime },
+    heure: { mode: 'readonly' },
+    score: { mode: 'readonly' },
+  }), []);
 
   const handleGlobalSave = async (): Promise<boolean> => {
     if (isDateInvalid('date')) {
@@ -1020,58 +996,6 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
   const canExtratime = Number(detail.FIN_TPS_REG ?? 0) === 2;
   const canPenalty = Number(detail.FIN_PROLONG ?? 0) === 3 || Number(detail.FIN_TPS_REG ?? 0) === 5;
   const showTabFields = !isSupportedClubMatch || draft.penalty;
-
-  const programmeColumns: GridColDef<TourMatchWithNamesRow>[] = [
-    {
-      field: 'DATE',
-      headerName: 'Date',
-      width: 100,
-      // Date and hour are shown and sorted in the user's zone.
-      valueGetter: (_value: unknown, row: TourMatchWithNamesRow) => getUserRowDateTime(row).date,
-      valueFormatter: (value: unknown) => formatDateShort(value),
-    },
-    {
-      field: 'HEURE',
-      headerName: 'Heure',
-      width: 68,
-      align: 'center',
-      headerAlign: 'center',
-      valueGetter: (_value: unknown, row: TourMatchWithNamesRow) => getUserRowDateTime(row).label,
-    },
-    {
-      field: 'DOMICILE_NOM',
-      headerName: 'Domicile',
-      headerAlign: 'right',
-      minWidth: 120,
-      flex: 1,
-      sortable: false,
-      renderCell: (params) => (
-        <ProgrammeClubCell clubId={String(params.row.DOMICILE ?? '')} clubName={String(params.row.DOMICILE_NOM ?? '')} alignRight bold={Number(params.row.DOM_QUALIFIE ?? 0) === 1} />
-      ),
-    },
-    {
-      field: 'score',
-      headerName: 'Score',
-      width: 72,
-      align: 'center',
-      headerAlign: 'center',
-      sortable: false,
-      valueGetter: (_value: unknown, row: TourMatchWithNamesRow) => {
-        if (!isMatchPlayed(Number(row.ETAT))) return '-';
-        return `${row.BUTDOM} - ${row.BUTEXT}`;
-      },
-    },
-    {
-      field: 'EXTERIEUR_NOM',
-      headerName: 'Extérieur',
-      minWidth: 120,
-      flex: 1,
-      sortable: false,
-      renderCell: (params) => (
-        <ProgrammeClubCell clubId={String(params.row.EXTERIEUR ?? '')} clubName={String(params.row.EXTERIEUR_NOM ?? '')} bold={Number(params.row.EXT_QUALIFIE ?? 0) === 1} />
-      ),
-    },
-  ];
 
   const orderedEvents = sortHighlightEvents(highlights?.EVENTS ?? []);
   const isLigueTour = Number(detail.TUCLEUNIK ?? 0) > 0 && Number(detail.TYPE_TOUR ?? 1) !== 2;
@@ -1564,28 +1488,17 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
             ) : null}
             {!tourMatchesLoading && tourMatches.length > 0 ? (
               <FillHeightBox>
-                <DataGrid
+                <MatchDataGrid
                   rows={resolvedTourMatches}
                   columns={programmeColumns}
                   loading={tourMatchesLoading}
                   getRowId={(row) => row.RECLEUNIK}
-                  getRowClassName={(params) => programmeRowStatusClass(Number(params.row.ETAT))}
+                  getRowClassName={(params) => rowStatusClass(Number(params.row.ETAT))}
                   disableRowSelectionOnClick
-                  onRowDoubleClick={(params) => {
-                    navigate(`/admin/rencontres/${encodeURIComponent(String(params.id))}`);
-                  }}
+                  openMatchOnDoubleClick
                   disableColumnMenu
                   density="compact"
                   pageSizeOptions={[10, 25, 50]}
-                  sx={{
-                    width: '100%',
-                    '& .MuiDataGrid-cell': { cursor: 'default' },
-                    '& .MuiDataGrid-row.status-terminee .MuiDataGrid-cell': { color: 'text.primary' },
-                    '& .MuiDataGrid-row.status-en-cours .MuiDataGrid-cell': { color: 'success.main' },
-                    '& .MuiDataGrid-row.status-en-attente .MuiDataGrid-cell': { color: 'text.secondary' },
-                    '& .MuiDataGrid-row.status-programmee .MuiDataGrid-cell': { color: 'text.secondary' },
-                    '& .MuiDataGrid-row.status-non-jouee .MuiDataGrid-cell': { color: 'text.disabled' },
-                  }}
                 />
               </FillHeightBox>
             ) : null}
@@ -1599,7 +1512,6 @@ export function RencontreTabFormPane({ tabPath, rencontreId, active }: Rencontre
           tourId={detail.TUCLEUNIK}
           matchForGroup={{ DOMICILE: detail.DOMICILE, EXTERIEUR: detail.EXTERIEUR }}
           title={[detail.CIRC, detail.TOUR_NOM].filter((part) => String(part ?? '').trim()).join(' de ') || 'Classement du tour'}
-          onOpenClub={(clubId) => navigate(`/admin/clubs/${encodeURIComponent(clubId)}`)}
         />
       ) : null}
 

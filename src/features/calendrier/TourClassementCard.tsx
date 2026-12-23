@@ -5,6 +5,7 @@ import { type GridColDef } from '@mui/x-data-grid';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { useEntityImage } from '../../lib/useEntityImage';
+import { useEntityOpener } from '../../lib/useEntityOpener';
 import { hexColorOrDefault } from '../../lib/color';
 import { formatDateLong } from '../../lib/formatDate';
 import { fetchTourClassement, fetchTourQualifs } from './calendrierApi';
@@ -246,13 +247,13 @@ export interface TourClassementCardProps {
   competitionId?: number;
   /** Optional header actions (e.g. buttons to open the competition), rendered on the right of the title. */
   actions?: ReactNode;
-  onOpenClub?: (clubId: string, clubName: string) => void;
   /** Show a group selector in the header when the tour has several groups (default group: the one of `matchForGroup`, else the first). */
   groupSelectable?: boolean;
 }
 
 export const TourClassementCard = forwardRef<TourClassementCardHandle, TourClassementCardProps>(
-  function TourClassementCard({ tourId, publicMode = false, matchForGroup = null, title, competitionId, actions, onOpenClub, groupSelectable = false }, ref) {
+  function TourClassementCard({ tourId, publicMode = false, matchForGroup = null, title, competitionId, actions, groupSelectable = false }, ref) {
+    const { openEntity } = useEntityOpener();
     const [classementRows, setClassementRows] = useState<TourClassementRow[]>([]);
     const [classementQualifRows, setClassementQualifRows] = useState<TourQualifRow[]>([]);
     const [classementLoading, setClassementLoading] = useState(false);
@@ -479,8 +480,8 @@ export const TourClassementCard = forwardRef<TourClassementCardHandle, TourClass
               lockedQualifAbrege={params.row.LOCKED_QUALIF_ABREGE}
               lockedQualifLibelle={params.row.LOCKED_QUALIF_LIBELLE}
               lockedQualifCouleur={params.row.LOCKED_QUALIF_COULEUR}
-              onClick={String(params.row.IDCLUB ?? '').trim() && onOpenClub
-                ? () => onOpenClub(String(params.row.IDCLUB), String(params.row.CLUB ?? ''))
+              onClick={String(params.row.IDCLUB ?? '').trim()
+                ? () => openEntity('club', String(params.row.IDCLUB).trim(), String(params.row.CLUB ?? ''))
                 : undefined}
             />
           ),
@@ -576,7 +577,7 @@ export const TourClassementCard = forwardRef<TourClassementCardHandle, TourClass
         if (column.field === 'PARatio') return useRatioGoalAverage;
         return true;
       });
-    }, [classementQualifRows, useRatioGoalAverage, tourTermine, onOpenClub]);
+    }, [classementQualifRows, useRatioGoalAverage, tourTermine, openEntity]);
 
     if (!Number.isInteger(tourId) || Number(tourId) <= 0) {
       return null;

@@ -1,16 +1,47 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { isValidCalendarDate } from '../../components/dateUtils';
+import { CALENDRIER_DATE_PARAM } from '../../lib/entityNavigation';
 import { useDepsChanged } from '../../lib/useDepsChanged';
 import { fetchCalendarByDate } from './calendrierApi';
 import { CALENDRIER_DATE_STORAGE_KEY, getInitialCalendrierDate } from './calendrierUtils';
 import { getParisDatesForUserDay, selectUserDayRows } from './calendrierUserDay';
 import type { CalendrierRow } from './types';
 
+/** Valid ISO `YYYY-MM-DD` date of the `?date=` query parameter, null when absent or invalid. */
+function readDateParam(search: string): string | null {
+  const value = new URLSearchParams(search).get(CALENDRIER_DATE_PARAM) ?? '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match || !isValidCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) return null;
+  return value;
+}
+
 /**
  * Matches of the selected day: date (persisted in sessionStorage), loading/error state,
  * and the selected row (kept on an existing row, first row by default).
+ * A valid `?date=YYYY-MM-DD` in the URL overrides the remembered date, on mount and when the URL changes.
  */
 export function useCalendrierDay() {
-  const [date, setDate] = useState<string>(() => getInitialCalendrierDate());
+  const location = useLocation();
+  const navigate = useNavigate();
+  const urlDate = readDateParam(location.search);
+  const [date, setDate] = useState<string>(() => urlDate ?? getInitialCalendrierDate());
+  // URL date applied while rendering when the query string changes (page already mounted).
+  const [syncedSearch, setSyncedSearch] = useState(location.search);
+  if (syncedSearch !== location.search) {
+    setSyncedSearch(location.search);
+    if (urlDate && urlDate !== date) setDate(urlDate);
+  }
+
+  // Once applied, the parameter is removed from the URL: the date then follows the navigator, and
+  // the URL remembered by the admin tab does not force this date back when the tab is reselected.
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has(CALENDRIER_DATE_PARAM)) return;
+    const params = new URLSearchParams(location.search);
+    params.delete(CALENDRIER_DATE_PARAM);
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
   const [rows, setRows] = useState<CalendrierRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

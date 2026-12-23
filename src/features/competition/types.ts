@@ -125,6 +125,7 @@ export interface TourMatchRow {
   IDCIRC?: string | null;
   ETAT: number;
   TUCLEUNIK: number;
+  COCLEUNIK?: number | null;
   SAISON: string;
   READMIN: number;
   COMMENT?: string | null;

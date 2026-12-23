@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useMemo, useRef, useState } from 'react';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import {
@@ -14,13 +13,12 @@ import {
 } from '@mui/material';
 import { MatchDataGrid } from '../../components/MatchDataGrid';
 import { CalendarDateNavigator } from './CalendarDateNavigator';
-import { entityPath } from '../../lib/entityNavigation';
+import { useEntityOpener } from '../../lib/useEntityOpener';
 import { isHttpUrl } from '../../lib/safeUrl';
 import { TitleCompetLogo, TourClassementCard, type TourClassementCardHandle } from './TourClassementCard';
 import { CompetitionTableauView } from '../competition/tableau/CompetitionTableauView';
 import type { CalendrierRow } from './types';
 import { rowStatusClass } from '../../lib/matchStatus';
-import { emitTabOpen } from '../../lib/useTabMetaEvents';
 import {
   buildClassementBlockLabel,
   DEFAULT_SORT_MODEL,
@@ -34,8 +32,7 @@ import { useCalendrierRowEditing } from './useCalendrierRowEditing';
 import { useCalendrierColumns } from './useCalendrierColumns';
 
 export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { openEntity } = useEntityOpener();
   const {
     date,
     setDate,
@@ -63,17 +60,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
   );
   const displayedActiveTourId = isSelectedProgrammedEncounter ? null : activeTourId;
 
-  const openClub = useCallback((clubId: string, clubName: string) => {
-    const normalizedId = clubId.trim();
-    if (!normalizedId) return;
-    const path = entityPath('club', normalizedId, location.pathname);
-    if (readOnly) {
-      navigate(path);
-      return;
-    }
-    emitTabOpen(path, clubName.trim() || normalizedId);
-  }, [location.pathname, navigate, readOnly]);
-
   const competitionId = Number(selectedRow?.COCLEUNIK ?? 0);
   const competitionWebUrl = String(selectedRow?.CO_WEB ?? '').trim();
   const canOpenCompetitionWeb = useMemo(() => isHttpUrl(competitionWebUrl), [competitionWebUrl]);
@@ -92,12 +78,7 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
     if (!Number.isInteger(competitionId) || competitionId <= 0) {
       return;
     }
-    const path = entityPath('competition', competitionId, location.pathname);
-    if (readOnly) {
-      navigate(path);
-      return;
-    }
-    emitTabOpen(path, `${String(selectedRow?.COMPET_NOM ?? '').trim()} ${String(selectedRow?.SAISON_LABEL ?? '').trim()}`.trim() || 'Compétition');
+    openEntity('competition', competitionId, `${String(selectedRow?.COMPET_NOM ?? '').trim()} ${String(selectedRow?.SAISON_LABEL ?? '').trim()}`.trim() || 'Compétition');
   };
 
   const openCompetitionWeb = () => {
@@ -166,7 +147,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
   const columns = useCalendrierColumns({
     readOnly,
     editing,
-    openClub,
   });
 
   return (
@@ -208,9 +188,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
                 setSelectedRowId(params.row.RECLEUNIK);
               }}
               openMatchOnDoubleClick={!readOnly}
-              onRowDoubleClick={readOnly ? (params) => {
-                navigate(`/rencontres/${encodeURIComponent(String(params.row.RECLEUNIK))}`);
-              } : undefined}
               disableColumnMenu
               density="compact"
               pageSizeOptions={[25, 50, 100]}
@@ -255,7 +232,6 @@ export function CalendrierPage({ readOnly = false }: { readOnly?: boolean }) {
           matchForGroup={selectedRow}
           title={classementBlockLabel || 'Classement du tour'}
           competitionId={competitionId > 0 ? competitionId : undefined}
-          onOpenClub={openClub}
           actions={competitionActions}
         />
       ) : null}

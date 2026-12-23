@@ -420,6 +420,7 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
       enabled: true,
       width: 110,
       sortable: false,
+      editable: true,
       renderCell: (item) => {
         const isEditing = String(editingDateRowId) === String(item.RECLEUNIK);
         if (isEditing) {
@@ -475,14 +476,12 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
       onMoveVertical: matchGridHandlers.moveScoreEditToAdjacentRow,
       onTabOut: matchGridHandlers.handleScoreTabOut,
     },
-    onClubClick: handleOpenClub,
   }), [
     dateDraft,
     editingDateRowId,
     editingHeureRowId,
     editingScoreRowId,
     editingStatusRowId,
-    handleOpenClub,
     matchGridHandlers,
     scoreDraft,
     statusDraft,
@@ -763,7 +762,6 @@ export function CompetitionTabFormPane({ tabPath, competitionId, active }: Compe
                   groupSelectable
                   matchForGroup={classementMatchForGroup}
                   title={`Classement - ${selectedTourRow.TOUR}`}
-                  onOpenClub={handleOpenClub}
                 />
               ) : null}
               {selectedTourRow && Number(selectedTourRow.TYPE_ID) === 2 ? (

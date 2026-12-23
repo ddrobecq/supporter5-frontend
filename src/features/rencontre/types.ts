@@ -91,6 +91,7 @@ export interface TourMatchWithNamesRow {
   EXT_QUALIFIE?: number;
   ETAT: number;
   IDCIRC: string | null;
+  COCLEUNIK?: number | null;
 }
 
 export interface OnThisDayMatchRow {
